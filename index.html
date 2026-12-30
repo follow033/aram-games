@@ -1,987 +1,343 @@
-<!DOCTYPE html> <html lang="ku" dir="rtl"> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" /> <meta name="mobile-web-app-capable" content="yes" /> <meta name="apple-mobile-web-app-capable" content="yes" /> <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /> <meta name="screen-orientation" content="landscape" /> <title>بەرەڤانی ل پرا دەلال — زاخو 3D (وەشانا مەزن 4.0)</title> <style> :root { --bg-glass: rgba(12, 18, 16, 0.78); --border-glass: rgba(255, 255, 255, 0.18); --accent-gold: #f5b942; --accent-green: #4ade80; --accent-red: #f87171; --accent-blue: #38bdf8; --text-main: #f8fafc; } * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Tahoma, sans-serif; } html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0b1116; color: var(--text-main); touch-action: none; } #game-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; } /* Damage Vignette Flash */ #damage-vignette { display: none; position: fixed; inset: 0; z-index: 14; pointer-events: none; background: radial-gradient(circle at center, transparent 45%, rgba(220, 38, 38, 0.65) 100%); } /* Portrait Warning */ #rotate-warning { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(8, 12, 16, 0.96); flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; } #rotate-warning .phone-icon { width: 58px; height: 98px; border: 4px solid var(--accent-gold); border-radius: 12px; animation: rotateHint 2s ease-in-out infinite; position: relative; } #rotate-warning .phone-icon::after { content: ''; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 18px; height: 4px; background: var(--accent-gold); border-radius: 4px; } @keyframes rotateHint { 0%, 20% { transform: rotate(0deg); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } } @media (orientation: portrait) and (max-width: 900px) { #rotate-warning.active { display: flex; } } /* Main Menu */ #main-menu { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 28px; background: linear-gradient(135deg, rgba(6, 10, 14, 0.8), rgba(14, 24, 20, 0.45)); backdrop-filter: blur(4px); } .menu-header { display: flex; justify-content: space-between; align-items: center; } .brand-title { display: flex; align-items: center; gap: 14px; } .kurd-flag { width: 52px; height: 34px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); position: relative; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,0.5); } .kurd-flag .r { flex: 1; background: #ed2024; } .kurd-flag .w { flex: 1; background: #ffffff; position: relative; } .kurd-flag .g { flex: 1; background: #278e43; } .kurd-flag .sun { position: absolute; width: 14px; height: 14px; background: #febd11; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 6px #febd11; } .brand-title h1 { font-size: clamp(20px, 3vw, 32px); font-weight: 800; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.8); } .brand-title p { font-size: 13px; color: var(--accent-gold); font-weight: 600; } .menu-money { background: var(--bg-glass); border: 1px solid var(--accent-gold); padding: 8px 16px; border-radius: 999px; font-weight: 800; color: var(--accent-gold); font-size: 16px; } .menu-center { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; } .menu-card { background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: 16px; padding: 16px 20px; width: min(370px, 46vw); backdrop-filter: blur(10px); } .menu-card h2 { font-size: 15px; margin-bottom: 10px; color: var(--accent-gold); } .btn-primary { background: linear-gradient(135deg, #278e43, #1b6b31); color: #fff; border: 1px solid #4ade80; padding: 13px 24px; border-radius: 12px; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 24px rgba(39, 142, 67, 0.45); transition: transform 0.12s ease; width: 100%; } .btn-primary:active { transform: scale(0.96); } .btn-secondary { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid var(--border-glass); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; } .btn-secondary:active { transform: scale(0.95); } .lobby-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; } .room-badge { background: rgba(0,0,0,0.45); border: 1px dashed var(--accent-gold); padding: 7px 12px; border-radius: 8px; font-family: monospace; font-size: 14px; color: var(--accent-gold); flex: 1; text-align: center; } .outfit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .outfit-btn { background: rgba(0,0,0,0.38); border: 1px solid var(--border-glass); border-radius: 10px; padding: 8px; color: #fff; text-align: center; cursor: pointer; font-size: 12px; } .outfit-btn.selected { border-color: var(--accent-green); background: rgba(39, 142, 67, 0.35); } .menu-footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: rgba(255,255,255,0.75); } /* HUD */ #hud { display: none; position: fixed; inset: 0; z-index: 20; pointer-events: none; } #hud.active { display: block; } #crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; pointer-events: none; } #crosshair::before, #crosshair::after { content: ''; position: absolute; background: rgba(255,255,255,0.9); box-shadow: 0 0 3px #000; } #crosshair::before { top: 50%; left: 3px; right: 3px; height: 2px; transform: translateY(-50%); } #crosshair::after { left: 50%; top: 3px; bottom: 3px; width: 2px; transform: translateX(-50%); } #hitmarker { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(45deg); width: 18px; height: 18px; border: 2px solid var(--accent-red); pointer-events: none; } #hitmarker.headshot { border-color: #fde047; width: 24px; height: 24px; } #scope-overlay { display: none; position: fixed; inset: 0; z-index: 15; pointer-events: none; background: radial-gradient(circle at center, transparent 34%, rgba(0,0,0,0.94) 36%); } #scope-overlay::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(0,0,0,0.9); } #scope-overlay::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.9); } .hud-top { position: fixed; top: 10px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } .hud-pill-group { display: flex; gap: 6px; align-items: center; pointer-events: auto; flex-wrap: wrap; } .hud-pill { background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; backdrop-filter: blur(6px); display: flex; align-items: center; gap: 5px; } .hud-btn { background: var(--bg-glass); border: 1px solid var(--border-glass); color: #fff; padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; pointer-events: auto; } .hud-btn:active { transform: scale(0.94); } #minimap { width: 96px; height: 96px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); background: rgba(14, 24, 18, 0.82); box-shadow: 0 4px 12px rgba(0,0,0,0.5); } #kill-feed { position: fixed; top: 112px; right: 14px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; max-width: 220px; } .kill-entry { background: rgba(10, 14, 12, 0.72); border-right: 3px solid var(--accent-gold); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #f8fafc; } #wave-banner { display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(180, 30, 30, 0.88); border: 1px solid #fca5a5; padding: 6px 20px; border-radius: 999px; font-size: 14px; font-weight: 800; z-index: 25; box-shadow: 0 4px 16px rgba(248, 113, 113, 0.45); } #interact-prompt { display: none; position: fixed; bottom: 126px; left: 50%; transform: translateX(-50%); background: var(--bg-glass); border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 800; pointer-events: auto; cursor: pointer; z-index: 30; } .hud-bottom-center { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: auto; } .vitals-row { display: flex; gap: 8px; align-items: center; } .vital-bar { display: flex; align-items: center; gap: 5px; background: rgba(10, 14, 12, 0.82); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 3px 6px; font-size: 11px; font-weight: 800; } .vital-track { width: 68px; height: 7px; background: rgba(255,255,255,0.16); border-radius: 4px; overflow: hidden; } .vital-fill { height: 100%; transition: width 0.12s ease; } .hotbar { display: flex; gap: 5px; background: rgba(10, 14, 12, 0.82); border: 1px solid rgba(255,255,255,0.25); padding: 5px; border-radius: 10px; backdrop-filter: blur(8px); } .hotbar-slot { width: 54px; height: 54px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #fff; } .hotbar-slot.active { border-color: var(--accent-blue); background: rgba(56, 189, 248, 0.24); box-shadow: 0 0 10px rgba(56, 189, 248, 0.35); } .hotbar-slot .icon { font-size: 20px; line-height: 1; } .hotbar-slot .lbl { font-size: 9px; margin-top: 2px; opacity: 0.9; font-weight: 700; } .hotbar-slot .count { position: absolute; bottom: 2px; left: 4px; font-size: 10px; font-weight: 800; color: var(--accent-gold); } /* Mobile Touch Controls */ #joystick-zone { position: fixed; bottom: 22px; left: 24px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25); pointer-events: auto; z-index: 25; touch-action: none; } #joystick-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.38); border: 1px solid #fff; } .right-controls { position: fixed; bottom: 24px; right: 24px; display: grid; grid-template-columns: repeat(2, 56px); gap: 9px; pointer-events: auto; z-index: 25; } .touch-btn { width: 56px; height: 56px; border-radius: 50%; background: rgba(16, 22, 20, 0.78); border: 2px solid rgba(255,255,255,0.38); color: #fff; font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); touch-action: none; } .touch-btn.fire-btn { width: 72px; height: 72px; background: rgba(220, 38, 38, 0.7); border-color: #fca5a5; font-size: 13px; grid-column: 2; grid-row: 2; } .touch-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.28); } /* Modals */ .modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(4, 8, 12, 0.8); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; } .modal-overlay.open { display: flex; } .modal-box { background: #121a18; border: 1px solid var(--border-glass); border-radius: 16px; width: min(720px, 94vw); max-height: 86vh; overflow-y: auto; padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); } .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 10px; margin-bottom: 14px; } .modal-head h3 { color: var(--accent-gold); font-size: 17px; } .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .shop-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; text-align: center; } .shop-item .price { color: var(--accent-gold); font-weight: 800; font-size: 13px; } .shop-item button { background: #278e43; color: #fff; border: none; border-radius: 8px; padding: 6px; font-weight: 800; cursor: pointer; font-size: 12px; } .shop-item button.owned { background: #334155; } .dual-inv { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .inv-panel { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px; } .inv-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(255,255,255,0.06); border-radius: 8px; margin-top: 6px; font-size: 12px; } .inv-row button { background: var(--accent-blue); color: #0b1116; border: none; border-radius: 6px; padding: 4px 8px; font-weight: 800; cursor: pointer; } #toast { display: none; position: fixed; top: 96px; left: 50%; transform: translateX(-50%); background: rgba(16, 22, 20, 0.94); border: 1px solid var(--accent-gold); color: #fff; padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 300; } </style> </head> <body> <canvas id="game-canvas"></canvas> <div id="damage-vignette"></div> <!-- Portrait Warning --> <div id="rotate-warning"> <div class="phone-icon"></div> <h2>تکایە مۆبایلا خۆ پەحن بکە (Landscape)</h2> <p>بۆ باشترین ئەزموونێ یاریکرنێ ل پرا دەلال، مۆبایلا خۆ بسوورینە.</p> </div> <!-- Main Menu & Lobby --> <div id="main-menu"> <div class="menu-header"> <div class="brand-title"> <div class="kurd-flag"><div class="r"></div><div class="w"><div class="sun"></div></div><div class="g"></div></div> <div> <h1>بەرەڤانی ل پرا دەلال</h1> <p>زاخو — کوردستان | 3D Zombie Survival (وەشانا 4.0)</p> </div> </div> <div style="display:flex; gap:10px; align-items:center;"> <button class="btn-secondary" onclick="resetSave()">پاقژکرنا پاشەکەوتێ</button> <div class="menu-money" id="menu-money">$ 650</div> </div> </div> <div class="menu-center"> <div class="menu-card"> <h2>لۆبییا هەڤالان (2-4 یاریزان)</h2> <div class="lobby-row"> <div class="room-badge" id="room-code">ZK-4821</div> <button class="btn-secondary" onclick="newRoomCode()">کۆدێ نوی</button> </div> <div style="margin-top:8px; font-size:12px; color:#cbd5e1;"> یاریزانێن ژوورێ: <strong style="color:#4ade80;">3/4</strong> (دوو هەڤالێن یاریدەدەر ئامادەنە) </div> <div style="margin-top:6px; font-size:11px; color:#f5b942;"> کوشتنێن تە: <strong id="menu-kills">0</strong> • شەپۆلا بلندترین: <strong id="menu-best-wave">1</strong> </div> <div style="margin-top:12px;"> <button class="btn-primary" onclick="startGame()">دەستپێکرنا یاریێ (پڕ شاشە)</button> </div> </div> <div class="menu-card"> <h2>جلک و کەرەستە (ب پارا)</h2> <div class="outfit-grid" id="outfit-grid"></div> </div> </div> <div class="menu-footer"> <span>WASD لڤین • Shift ڕاکردن • Mouse نیشان • Left Click تەقە • Right Click سکوپ • R ڕیلود • E چاککرن/سندوق • B دوکان</span> <span>دیوارێن تەمام (Collision) + زۆمبیێن ڕاستەقینە</span> </div> </div> <!-- Scope Overlay --> <div id="scope-overlay"></div> <!-- HUD --> <div id="hud"> <div id="crosshair"></div> <div id="hitmarker"></div> <div class="hud-top"> <div class="hud-pill-group"> <div class="hud-pill" style="color:#f5b942;">💰 <span id="hud-money">650</span></div> <div class="hud-pill">🌊 شەپۆل <span id="hud-wave">1</span></div> <div class="hud-pill">🧟 <span id="hud-zombies">0</span></div> <div class="hud-pill">💀 <span id="hud-kills">0</span></div> <div class="hud-pill">🏠 دەرگەهـ <span id="hud-door-hp">100%</span></div> <button class="hud-btn" onclick="openModal('shop-modal')">🛒 دوکان</button> <button class="hud-btn" onclick="openModal('inv-modal')">🎒 چانتە</button> <button class="hud-btn" onclick="toggleFullscreen()">⛶</button> </div> <canvas id="minimap" width="110" height="110"></canvas> </div> <div id="kill-feed"></div> <div id="wave-banner"></div> <div id="interact-prompt" onclick="handleInteract()"></div> <div class="hud-bottom-center"> <div class="vitals-row"> <div class="vital-bar"> <span style="color:#4ade80;">HP</span> <div class="vital-track"><div class="vital-fill" id="bar-hp" style="width:100%; background:#4ade80;"></div></div> <span id="txt-hp">100</span> </div> <div class="vital-bar"> <span style="color:#38bdf8;">⚡</span> <div class="vital-track"><div class="vital-fill" id="bar-stam" style="width:100%; background:#38bdf8;"></div></div> </div> <div class="vital-bar"> <span style="color:#f5b942;">🏠</span> <span id="txt-floor">نهۆمێ 1</span> </div> </div> <div class="hotbar" id="hotbar"></div> </div> <!-- Mobile Controls --> <div id="joystick-zone"><div id="joystick-knob"></div></div> <div class="right-controls"> <button class="touch-btn" id="btn-scope" onclick="toggleScope()">🎯<br>سکوپ</button> <button class="touch-btn" id="btn-sprint">⚡<br>ڕاکردن</button> <button class="touch-btn" id="btn-reload" onclick="reloadWeapon()">🔄<br>ڕیلود</button> <button class="touch-btn" id="btn-jump" onclick="doJump()">⬆️<br>بازدان</button> <button class="touch-btn fire-btn" id="btn-fire">🔥<br>تەقە</button> </div> </div> <!-- Shop Modal --> <div class="modal-overlay" id="shop-modal"> <div class="modal-box"> <div class="modal-head"> <h3>🛒 دوکانا چەک، جلک و بلندکرنا شقێ</h3> <button class="btn-secondary" onclick="closeModals()">گرتن ✕</button> </div> <div class="shop-grid" id="shop-grid"></div> </div> </div> <!-- Inventory / Chest Modal --> <div class="modal-overlay" id="inv-modal"> <div class="modal-box"> <div class="modal-head"> <h3>🎒 چانتە و سندوقا ناڤ مالێ</h3> <button class="btn-secondary" onclick="closeModals()">گرتن ✕</button> </div> <div class="dual-inv"> <div class="inv-panel"> <h4 style="color:#4ade80; margin-bottom:6px;">چانتێ من (ل سەر تە)</h4> <div id="inv-bag"></div> </div> <div class="inv-panel"> <h4 style="color:#f5b942; margin-bottom:6px;">سندوقا ناڤ خانی</h4> <div id="inv-chest"></div> </div> </div> </div> </div> <div id="toast"></div> <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script> <script> 
- const SAVE_KEY = 'pira_delal_3d_save_v4'; const WEAPONS = [ { id: 'pistol', name: 'دەمانچە', icon: '🔫', price: 0, dmg: 30, mag: 15, rate: 230, reload: 1050, range: 65, auto: false, owned: true, color: 0x3b4248 }, { id: 'ak47', name: 'کلاشینکۆف', icon: '🔥', price: 320, dmg: 42, mag: 30, rate: 105, reload: 1650, range: 100, auto: true, owned: false, color: 0x6b4226 }, { id: 'shotgun', name: 'شۆتگەن', icon: '💥', price: 480, dmg: 26, pellets: 7, mag: 8, rate: 580, reload: 1850, range: 30, auto: false, owned: false, color: 0x2f2f2f }, { id: 'sniper', name: 'سنایپەر', icon: '🎯', price: 800, dmg: 160, mag: 5, rate: 900, reload: 2050, range: 175, auto: false, owned: false, color: 0x1e293b } ]; const OUTFITS = [ { id: 'casual', name: 'جلکێن ئاسایی', price: 0, hpBonus: 0, owned: true }, { id: 'kurdi', name: 'جلکێن کوردی', price: 250, hpBonus: 25, owned: false }, { id: 'military', name: 'جلکێن عەسکەری', price: 450, hpBonus: 55, owned: false }, { id: 'peshmerga', name: 'پێشمەرگە', price: 750, hpBonus: 100, owned: false } ]; const state = { started: false, money: 650, hp: 100, maxHp: 100, stamina: 100, wave: 1, bestWave: 1, kills: 0, floorLevel: 1, doorLevel: 1, doorHp: 150, doorMaxHp: 150, selectedOutfit: 'casual', currentSlot: 0, ammoInMag: { pistol: 15, ak47: 30, shotgun: 8, sniper: 5 }, ammoReserve: { pistol: 120, ak47: 150, shotgun: 48, sniper: 30 }, reloading: false, scoped: false, sprinting: false, bag: { ammo: 3, medkit: 2, repair: 2 }, chest: { ammo: 4, medkit: 2, repair: 2 }, lastShot: 0, waveActive: false, zombiesToSpawn: 0, spawnTimer: 0 }; function saveGame() { try { const data = { money: state.money, bestWave: Math.max(state.bestWave, state.wave), kills: state.kills, floorLevel: state.floorLevel, doorLevel: state.doorLevel, selectedOutfit: state.selectedOutfit, ownedWeapons: WEAPONS.filter(w => w.owned).map(w => w.id), ownedOutfits: OUTFITS.filter(o => o.owned).map(o => o.id), bag: state.bag, chest: state.chest }; localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {} } function loadGame() { try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return; const d = JSON.parse(raw); if (typeof d.money === 'number') state.money = d.money; if (typeof d.bestWave === 'number') state.bestWave = d.bestWave; if (typeof d.kills === 'number') state.kills = d.kills; if (typeof d.floorLevel === 'number') state.floorLevel = d.floorLevel; if (typeof d.doorLevel === 'number') state.doorLevel = d.doorLevel; if (d.selectedOutfit) state.selectedOutfit = d.selectedOutfit; if (Array.isArray(d.ownedWeapons)) WEAPONS.forEach(w => { if (d.ownedWeapons.includes(w.id)) w.owned = true; }); if (Array.isArray(d.ownedOutfits)) OUTFITS.forEach(o => { if (d.ownedOutfits.includes(o.id)) o.owned = true; }); if (d.bag) state.bag = Object.assign(state.bag, d.bag); if (d.chest) state.chest = Object.assign(state.chest, d.chest); const outfit = OUTFITS.find(o => o.id === state.selectedOutfit); if (outfit) { state.maxHp = 100 + outfit.hpBonus; state.hp = state.maxHp; } state.doorMaxHp = 150 + (state.doorLevel - 1) * 110; state.doorHp = state.doorMaxHp; } catch (e) {} } function resetSave() { localStorage.removeItem(SAVE_KEY); location.reload(); } 
- const audioCtx = new (window.AudioContext || window.webkitAudioContext)(); function playTone(freq, type, dur, vol = 0.14) { if (audioCtx.state === 'suspended') audioCtx.resume(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + dur); gain.gain.setValueAtTime(vol, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + dur); } function playShotSound(wId) { if (wId === 'shotgun') playTone(150, 'sawtooth', 0.26, 0.28); else if (wId === 'sniper') playTone(300, 'square', 0.32, 0.3); else if (wId === 'ak47') playTone(220, 'sawtooth', 0.11, 0.2); else playTone(340, 'triangle', 0.1, 0.16); } function playHitSound(headshot = false) { playTone(headshot ? 920 : 520, 'sine', 0.07, 0.12); } function playZombieGroan() { playTone(95 + Math.random() * 35, 'sawtooth', 0.35, 0.06); } 
- function makeTexture(type) { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d'); if (type === 'stone') { ctx.fillStyle = '#9e8462'; ctx.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 32) { const offset = (y / 32) % 2 === 0 ? 0 : 28; for (let x = -32; x < 256; x += 64) { const shade = 135 + Math.floor(Math.random() * 48); ctx.fillStyle = `rgb(${shade}, ${shade - 22}, ${shade - 48})`; ctx.fillRect(x + offset + 2, y + 2, 60, 28); } } } else if (type === 'grass') { ctx.fillStyle = '#486836'; ctx.fillRect(0, 0, 256, 256); for (let i = 0; i < 1600; i++) { const g = 80 + Math.floor(Math.random() * 60); ctx.fillStyle = `rgba(${g - 22}, ${g + 16}, ${g - 38}, 0.65)`; ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 8); } } else if (type === 'wood') { ctx.fillStyle = '#6f4828'; ctx.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 4) { ctx.fillStyle = `rgba(38,18,6,${0.12 + Math.random() * 0.22})`; ctx.fillRect(0, y, 256, 2); } ctx.strokeStyle = '#3a220e'; ctx.lineWidth = 3; for (let y = 0; y < 256; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); } } else if (type === 'wall') { ctx.fillStyle = '#d3c4aa'; ctx.fillRect(0, 0, 256, 256); for (let i = 0; i < 1100; i++) { ctx.fillStyle = `rgba(110,90,70,${Math.random() * 0.12})`; ctx.fillRect(Math.random() * 256, Math.random() * 256, 6, 6); } ctx.strokeStyle = 'rgba(90,72,54,0.25)'; ctx.lineWidth = 2; ctx.strokeRect(4, 4, 248, 248); } else if (type === 'water') { ctx.fillStyle = '#1b6580'; ctx.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 10) { ctx.fillStyle = 'rgba(180,235,255,0.18)'; ctx.fillRect((y * 7) % 256, y, 92, 3); } } else if (type === 'flag') { ctx.fillStyle = '#ed2024'; ctx.fillRect(0, 0, 256, 85); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 85, 256, 86); ctx.fillStyle = '#278e43'; ctx.fillRect(0, 171, 256, 85); ctx.fillStyle = '#febd11'; ctx.beginPath(); ctx.arc(128, 128, 30, 0, Math.PI * 2); ctx.fill(); } else if (type === 'zombie_skin') { ctx.fillStyle = '#5f7358'; ctx.fillRect(0, 0, 128, 128); for (let i = 0; i < 250; i++) { ctx.fillStyle = Math.random() > 0.35 ? 'rgba(62,82,58,0.5)' : 'rgba(115,32,32,0.45)'; ctx.fillRect(Math.random() * 128, Math.random() * 128, 6, 6); } } else if (type === 'zombie_clothes') { ctx.fillStyle = '#363b40'; ctx.fillRect(0, 0, 128, 128); for (let i = 0; i < 180; i++) { ctx.fillStyle = Math.random() > 0.5 ? 'rgba(20,22,25,0.55)' : 'rgba(110,20,20,0.4)'; ctx.fillRect(Math.random() * 128, Math.random() * 128, 10, 4); } } const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; return tex; } const TEX = { stone: makeTexture('stone'), grass: makeTexture('grass'), wood: makeTexture('wood'), wall: makeTexture('wall'), water: makeTexture('water'), flag: makeTexture('flag'), zSkin: makeTexture('zombie_skin'), zCloth: makeTexture('zombie_clothes') }; TEX.grass.repeat.set(32, 32); TEX.stone.repeat.set(4, 2); TEX.water.repeat.set(8, 22); 
- const canvas = document.getElementById('game-canvas'); const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setSize(window.innerWidth, window.innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; const scene = new THREE.Scene(); scene.background = new THREE.Color(0x88b4d4); scene.fog = new THREE.FogExp2(0x98bad2, 0.0062); const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 460); camera.rotation.order = 'YXZ'; const hemi = new THREE.HemisphereLight(0xfff5e0, 0x3b4f34, 0.72); scene.add(hemi); const sun = new THREE.DirectionalLight(0xffe0ad, 1.38); sun.position.set(60, 85, 45); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.near = 10; sun.shadow.camera.far = 260; sun.shadow.camera.left = -95; sun.shadow.camera.right = 95; sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95; scene.add(sun); 
- const solidColliders = []; 
- function addBoxCollider(cx, cz, w, d, isDoor = false) { const col = { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, isDoor }; solidColliders.push(col); return col; } function resolveCollisions(pos, radius) { for (let i = 0; i < solidColliders.length; i++) { const c = solidColliders[i]; if (c.isDoor && state.doorHp <= 0) continue; 
- const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX)); const closestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ)); const dx = pos.x - closestX; const dz = pos.z - closestZ; const distSq = dx * dx + dz * dz; if (distSq < radius * radius) { const dist = Math.sqrt(distSq); if (dist > 0.0001) { const push = radius - dist; pos.x += (dx / dist) * push; pos.z += (dz / dist) * push; } else { 
- const dLeft = Math.abs(pos.x - c.minX); const dRight = Math.abs(c.maxX - pos.x); const dFront = Math.abs(pos.z - c.minZ); const dBack = Math.abs(c.maxZ - pos.z); const m = Math.min(dLeft, dRight, dFront, dBack); if (m === dLeft) pos.x = c.minX - radius; else if (m === dRight) pos.x = c.maxX + radius; else if (m === dFront) pos.z = c.minZ - radius; else pos.z = c.maxZ + radius; } } } 
- pos.x = Math.max(-95, Math.min(95, pos.x)); pos.z = Math.max(-95, Math.min(95, pos.z)); } 
- const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); const river = new THREE.Mesh(new THREE.PlaneGeometry(54, 360), new THREE.MeshStandardMaterial({ map: TEX.water, roughness: 0.25, metalness: 0.15 })); river.rotation.x = -Math.PI / 2; river.position.set(-34, 0.08, 0); scene.add(river); 
- addBoxCollider(-34, 52, 50, 120); addBoxCollider(-34, -84, 50, 120); 
- const mtnMat = new THREE.MeshStandardMaterial({ color: 0x5c6858, roughness: 0.95 }); for (let i = 0; i < 18; i++) { const ang = (i / 18) * Math.PI * 2; const dist = 148 + (i % 3) * 18; const h = 40 + (i % 4) * 16; const mtn = new THREE.Mesh(new THREE.ConeGeometry(28 + (i % 3) * 12, h, 7), mtnMat); mtn.position.set(Math.cos(ang) * dist, h * 0.48, Math.sin(ang) * dist); scene.add(mtn); } 
- const stoneMat = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.88 }); const bridgeGroup = new THREE.Group(); const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(66, 1.8, 6.6), stoneMat); bridgeDeck.position.set(-34, 6.2, -16); bridgeDeck.castShadow = true; bridgeDeck.receiveShadow = true; bridgeGroup.add(bridgeDeck); for (let side of [-2.9, 2.9]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(66, 1.1, 0.6), stoneMat); rail.position.set(-34, 7.6, -16 + side); bridgeGroup.add(rail); } for (let i = 0; i <= 5; i++) { const px = -64 + i * 12; const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 12.2, 6.8), stoneMat); pillar.position.set(px, 0.2, -16); pillar.castShadow = true; bridgeGroup.add(pillar); } scene.add(bridgeGroup); 
- const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6 })); flagPole.position.set(14, 6, 14); scene.add(flagPole); const flagMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.0, 12, 6), new THREE.MeshStandardMaterial({ map: TEX.flag, side: THREE.DoubleSide })); flagMesh.position.set(16.4, 10.4, 14); scene.add(flagMesh); 
- const housePos = new THREE.Vector3(24, 0, 2); const wallMat = new THREE.MeshStandardMaterial({ map: TEX.wall, roughness: 0.85 }); const woodMat = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.8 }); const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 12), woodMat); floorMesh.position.set(housePos.x, 0.15, housePos.z); floorMesh.receiveShadow = true; scene.add(floorMesh); const wallSpecs = [ { x: 0, z: -6, w: 12.5, d: 0.6 }, 
- { x: 6, z: 0, w: 0.6, d: 12.5 }, 
- { x: -6, z: -3.9, w: 0.6, d: 4.6 }, 
- { x: -6, z: 3.9, w: 0.6, d: 4.6 }, 
- { x: -4.2, z: 6, w: 3.8, d: 0.6 }, 
- { x: 4.2, z: 6, w: 3.8, d: 0.6 } 
- ]; wallSpecs.forEach(w => { const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 4.2, w.d), wallMat); m.position.set(housePos.x + w.x, 2.1, housePos.z + w.z); m.castShadow = true; m.receiveShadow = true; scene.add(m); addBoxCollider(housePos.x + w.x, housePos.z + w.z, w.w, w.d, false); }); const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.0, 3.2), woodMat); doorMesh.position.set(housePos.x - 6, 1.5, housePos.z); scene.add(doorMesh); addBoxCollider(housePos.x - 6, housePos.z, 0.55, 3.2, true); const upperFloorsGroup = new THREE.Group(); scene.add(upperFloorsGroup); function rebuildUpperFloors() { while (upperFloorsGroup.children.length) upperFloorsGroup.remove(upperFloorsGroup.children[0]); for (let f = 2; f <= state.floorLevel; f++) { const y = (f - 1) * 4.2; const deck = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.35, 12.4), stoneMat); deck.position.set(housePos.x, y, housePos.z); upperFloorsGroup.add(deck); const rim = new THREE.Mesh(new THREE.BoxGeometry(12.4, 1.1, 0.4), wallMat); rim.position.set(housePos.x, y + 0.65, housePos.z - 6); upperFloorsGroup.add(rim); } document.getElementById('txt-floor').textContent = 'نهۆمێ ' + state.floorLevel; } 
- const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 1.1), woodMat); chestMesh.position.set(housePos.x + 3.2, 0.65, housePos.z - 3.6); chestMesh.castShadow = true; scene.add(chestMesh); addBoxCollider(housePos.x + 3.2, housePos.z - 3.6, 1.6, 1.1, false); 
- const crateMat = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.85 }); const crateCoords = [[10, -2], [9.5, 9], [16, -12], [28, -14], [38, 6], [2, 6]]; crateCoords.forEach(([x, z]) => { const box = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 1.8), crateMat); box.position.set(x, 0.7, z); box.castShadow = true; box.receiveShadow = true; scene.add(box); addBoxCollider(x, z, 1.8, 1.8, false); }); 
- const houseLight = new THREE.PointLight(0xffd28a, 1.4, 18); houseLight.position.set(housePos.x, 3.5, housePos.z); scene.add(houseLight); 
- const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4d321c }); const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f5e2e }); const treePositions = [ [4, 24], [-4, 30], [18, 32], [38, 22], [44, -8], [32, -26], [6, -32], [-6, 12], [12, -10], [48, 12], [54, -22], [22, -38] ]; treePositions.forEach(([x, z]) => { const g = new THREE.Group(); const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 3.8, 6), trunkMat); trunk.position.y = 1.9; trunk.castShadow = true; const crown = new THREE.Mesh(new THREE.ConeGeometry(2.5, 5.4, 7), leafMat); crown.position.y = 5.5; crown.castShadow = true; g.add(trunk, crown); g.position.set(x, 0, z); scene.add(g); addBoxCollider(x, z, 0.9, 0.9, false); }); 
- const squadmates = []; const allyMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }); [new THREE.Vector3(16.5, 0, 6.5), new THREE.Vector3(16.5, 0, -4.5)].forEach(pos => { const g = new THREE.Group(); const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, 0.38), allyMat); torso.position.y = 1.15; const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd9b38c })); head.position.y = 1.82; const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), new THREE.MeshStandardMaterial({ color: 0x1e293b })); legL.position.set(-0.18, 0.36, 0); const legR = legL.clone(); legR.position.x = 0.18; g.add(torso, head, legL, legR); g.position.copy(pos); scene.add(g); squadmates.push({ mesh: g, lastShot: 0 }); }); 
- const weaponGroup = new THREE.Group(); const gunBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.62), new THREE.MeshStandardMaterial({ color: 0x3b4248, metalness: 0.65, roughness: 0.35 })); const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.45, 8), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.85 })); gunBarrel.rotation.x = Math.PI / 2; gunBarrel.position.set(0, 0.03, -0.45); const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 })); muzzleFlash.position.set(0, 0.03, -0.7); muzzleFlash.visible = false; weaponGroup.add(gunBody, gunBarrel, muzzleFlash); weaponGroup.position.set(0.28, -0.25, -0.52); camera.add(weaponGroup); scene.add(camera); 
- const tracers = []; const particles = []; function spawnTracer(start, end) { const geo = new THREE.BufferGeometry().setFromPoints([start, end]); const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 })); scene.add(line); tracers.push({ line, life: 0.09 }); } function spawnBlood(pos, count = 8) { const mat = new THREE.MeshBasicMaterial({ color: 0x991b1b }); for (let i = 0; i < count; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat); p.position.copy(pos); const vel = new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 4 + 1, (Math.random() - 0.5) * 6); scene.add(p); particles.push({ mesh: p, vel, life: 0.45 }); } } 
- const zombies = []; const zSkinMat = new THREE.MeshStandardMaterial({ map: TEX.zSkin, roughness: 0.9 }); const zClothMat = new THREE.MeshStandardMaterial({ map: TEX.zCloth, roughness: 0.95 }); const zBossSkinMat = new THREE.MeshStandardMaterial({ color: 0x5c1a1a, roughness: 0.85 }); const zEyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a }); const zBossEyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }); const zPantsMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.95 }); function createZombieMesh(isBoss, isRunner) { const g = new THREE.Group(); const s = isBoss ? 1.85 : (isRunner ? 0.92 : 1.0); const skin = isBoss ? zBossSkinMat : zSkinMat; const eyeMat = isBoss ? zBossEyeMat : zEyeMat; 
- const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62 * s, 0.82 * s, 0.34 * s), zClothMat); torso.position.y = 1.15 * s; torso.castShadow = true; torso.userData.isBody = true; g.add(torso); 
- const head = new THREE.Mesh(new THREE.SphereGeometry(0.24 * s, 10, 10), skin); head.position.set(0, 1.78 * s, 0.04 * s); head.castShadow = true; head.userData.isHead = true; g.add(head); 
- const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036 * s, 6, 6), eyeMat); eyeL.position.set(-0.08 * s, 1.81 * s, 0.24 * s); const eyeR = eyeL.clone(); eyeR.position.x = 0.08 * s; g.add(eyeL, eyeR); 
- const armGeo = new THREE.BoxGeometry(0.18 * s, 0.7 * s, 0.18 * s); const armL = new THREE.Mesh(armGeo, skin); armL.position.set(-0.42 * s, 1.32 * s, 0.28 * s); armL.rotation.x = -1.25; armL.castShadow = true; const armR = armL.clone(); armR.position.x = 0.42 * s; g.add(armL, armR); 
- const legGeo = new THREE.BoxGeometry(0.22 * s, 0.76 * s, 0.24 * s); const legL = new THREE.Mesh(legGeo, zPantsMat); legL.position.set(-0.17 * s, 0.38 * s, 0); legL.castShadow = true; const legR = legL.clone(); legR.position.x = 0.17 * s; g.add(legL, legR); 
- const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.85 * s, 0.1 * s), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide })); hpBg.position.y = 2.25 * s; const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.81 * s, 0.07 * s), new THREE.MeshBasicMaterial({ color: isBoss ? 0xef4444 : 0x4ade80, side: THREE.DoubleSide })); hpFill.position.set(0, 2.25 * s, 0.01); g.add(hpBg, hpFill); return { group: g, armL, armR, legL, legR, hpFill, hpBg }; } function spawnZombie(isBoss = false, isRunner = false) { const built = createZombieMesh(isBoss, isRunner); 
- const ang = (Math.random() - 0.5) * Math.PI * 1.4; const dist = 30 + Math.random() * 24; const sx = housePos.x + Math.cos(ang) * dist; const sz = housePos.z + Math.sin(ang) * dist; built.group.position.set(sx, 0, sz); scene.add(built.group); const baseHp = isBoss ? 320 + state.wave * 85 : (isRunner ? 45 + state.wave * 10 : 75 + state.wave * 18); zombies.push({ mesh: built.group, armL: built.armL, armR: built.armR, legL: built.legL, legR: built.legR, hpFill: built.hpFill, hpBg: built.hpBg, hp: baseHp, maxHp: baseHp, speed: isBoss ? 2.5 : (isRunner ? 5.2 : 3.4 + Math.random() * 0.9), isBoss, isRunner, phase: Math.random() * Math.PI * 2, reward: isBoss ? 220 : (isRunner ? 55 : 45), attackCooldown: 0 }); } function startWave(num) { state.wave = num; state.waveActive = true; 
- state.zombiesToSpawn = 12 + num * 6; const banner = document.getElementById('wave-banner'); banner.textContent = `⚠️ شەپۆل ${num} دەستپێکر! (${state.zombiesToSpawn} زۆمبی)`; banner.style.display = 'block'; setTimeout(() => { banner.style.display = 'none'; }, 3500); playZombieGroan(); updateHUD(); saveGame(); } 
- const player = { pos: new THREE.Vector3(12, 1.75, 4), yaw: 1.55, pitch: 0, vy: 0, onGround: true, baseSpeed: 9.0, radius: 0.65 }; camera.position.copy(player.pos); const keys = {}; window.addEventListener('keydown', e => { keys[e.code] = true; if (!state.started) return; if (e.code === 'KeyR') reloadWeapon(); if (e.code === 'KeyE') handleInteract(); if (e.code === 'KeyB') openModal('shop-modal'); if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); openModal('inv-modal'); } if (e.code === 'Space') doJump(); if (e.code === 'Digit1') selectSlot(0); if (e.code === 'Digit2') selectSlot(1); if (e.code === 'Digit3') selectSlot(2); if (e.code === 'Digit4') selectSlot(3); }); window.addEventListener('keyup', e => { keys[e.code] = false; }); let isPointerLocked = false; canvas.addEventListener('click', () => { if (state.started && !document.querySelector('.modal-overlay.open') && !('ontouchstart' in window)) { canvas.requestPointerLock?.(); } }); document.addEventListener('pointerlockchange', () => { isPointerLocked = (document.pointerLockElement === canvas); }); window.addEventListener('mousemove', e => { if (!state.started || !isPointerLocked) return; player.yaw -= e.movementX * 0.0024; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.0024)); }); window.addEventListener('mousedown', e => { if (!state.started || !isPointerLocked) return; if (e.button === 0) { firing = true; tryShoot(); } if (e.button === 2) toggleScope(); }); window.addEventListener('mouseup', e => { if (e.button === 0) firing = false; }); window.addEventListener('contextmenu', e => e.preventDefault()); 
- let joyX = 0, joyY = 0, joyId = null; const joyZone = document.getElementById('joystick-zone'); const joyKnob = document.getElementById('joystick-knob'); joyZone.addEventListener('touchstart', e => { e.preventDefault(); joyId = e.changedTouches[0].identifier; }, { passive: false }); joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { if (t.identifier === joyId) { const r = joyZone.getBoundingClientRect(); const dx = t.clientX - (r.left + r.width / 2); const dy = t.clientY - (r.top + r.height / 2); const max = 38; const dist = Math.hypot(dx, dy) || 1; const clamp = Math.min(dist, max); joyX = (dx / dist) * (clamp / max); joyY = (dy / dist) * (clamp / max); joyKnob.style.transform = `translate(calc(-50% + ${joyX * max}px), calc(-50% + ${joyY * max}px))`; } } }, { passive: false }); const resetJoy = () => { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(-50%, -50%)'; }; joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy); let lookId = null, lastLX = 0, lastLY = 0; canvas.addEventListener('touchstart', e => { if (!state.started) return; const t = e.changedTouches[0]; lookId = t.identifier; lastLX = t.clientX; lastLY = t.clientY; }, { passive: true }); canvas.addEventListener('touchmove', e => { if (!state.started) return; for (const t of e.changedTouches) { if (t.identifier === lookId) { player.yaw -= (t.clientX - lastLX) * 0.0055; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (t.clientY - lastLY) * 0.0055)); lastLX = t.clientX; lastLY = t.clientY; } } }, { passive: true }); canvas.addEventListener('touchend', () => { lookId = null; }); let firing = false; const fireBtn = document.getElementById('btn-fire'); fireBtn.addEventListener('touchstart', e => { e.preventDefault(); firing = true; tryShoot(); }, { passive: false }); fireBtn.addEventListener('touchend', () => { firing = false; }); fireBtn.addEventListener('mousedown', () => { firing = true; tryShoot(); }); fireBtn.addEventListener('mouseup', () => { firing = false; }); const sprintBtn = document.getElementById('btn-sprint'); sprintBtn.addEventListener('touchstart', e => { e.preventDefault(); state.sprinting = true; }, { passive: false }); sprintBtn.addEventListener('touchend', () => { state.sprinting = false; }); sprintBtn.addEventListener('mousedown', () => { state.sprinting = true; }); sprintBtn.addEventListener('mouseup', () => { state.sprinting = false; }); function doJump() { if (player.onGround) { player.vy = 7.6; player.onGround = false; } } function toggleScope() { state.scoped = !state.scoped; camera.fov = state.scoped ? (state.currentSlot === 3 ? 28 : 48) : 72; camera.updateProjectionMatrix(); document.getElementById('scope-overlay').style.display = state.scoped ? 'block' : 'none'; weaponGroup.visible = !state.scoped; } const raycaster = new THREE.Raycaster(); function tryShoot() { if (!state.started || state.reloading) return; const w = WEAPONS[state.currentSlot]; if (!w || !w.owned) return; const now = performance.now(); if (now - state.lastShot < w.rate) return; if (state.ammoInMag[w.id] <= 0) { reloadWeapon(); return; } state.lastShot = now; state.ammoInMag[w.id]--; playShotSound(w.id); muzzleFlash.visible = true; setTimeout(() => { muzzleFlash.visible = false; }, 50); weaponGroup.position.z = -0.4; player.pitch = Math.min(1.2, player.pitch + (w.id === 'sniper' ? 0.04 : 0.01)); const gunWorldPos = new THREE.Vector3(); muzzleFlash.getWorldPosition(gunWorldPos); const pellets = w.pellets || 1; let hitAny = false, wasHeadshot = false; const zGroups = zombies.map(z => z.mesh); for (let p = 0; p < pellets; p++) { const spread = w.id === 'shotgun' ? 0.045 : (state.scoped ? 0.002 : 0.008); raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread), camera); const hits = raycaster.intersectObjects(zGroups, true); if (hits.length > 0 && hits[0].distance <= w.range) { const hit = hits[0]; const isHead = !!hit.object.userData.isHead; const z = zombies.find(item => item.mesh === hit.object.parent); spawnTracer(gunWorldPos, hit.point); spawnBlood(hit.point, isHead ? 10 : 5); if (z) { const dmg = isHead ? w.dmg * 2.1 : w.dmg; z.hp -= dmg; hitAny = true; if (isHead) wasHeadshot = true; if (z.hp <= 0) killZombie(z, isHead); } } else { const endPt = new THREE.Vector3().copy(camera.position).add(raycaster.ray.direction.clone().multiplyScalar(55)); spawnTracer(gunWorldPos, endPt); } } if (hitAny) { playHitSound(wasHeadshot); const hm = document.getElementById('hitmarker'); hm.className = wasHeadshot ? 'headshot' : ''; hm.style.display = 'block'; setTimeout(() => { hm.style.display = 'none'; }, 100); } updateHUD(); renderHotbar(); } function addKillFeed(text) { const feed = document.getElementById('kill-feed'); const div = document.createElement('div'); div.className = 'kill-entry'; div.textContent = text; feed.prepend(div); while (feed.children.length > 4) feed.removeChild(feed.lastChild); setTimeout(() => { div.remove(); }, 3500); } function killZombie(z, headshot = false) { const idx = zombies.indexOf(z); if (idx === -1) return; spawnBlood(z.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 14); scene.remove(z.mesh); zombies.splice(idx, 1); state.money += z.reward; state.kills++; const label = z.isBoss ? 'زۆمبیێ زەبەلاح' : (z.isRunner ? 'زۆمبیێ لەز' : 'زۆمبی'); addKillFeed(`${headshot ? '🎯 ' : '💀 '}${label} +$${z.reward}`); updateHUD(); saveGame(); } function reloadWeapon() { const w = WEAPONS[state.currentSlot]; if (!w || !w.owned || state.reloading) return; const need = w.mag - state.ammoInMag[w.id]; if (need <= 0 || state.ammoReserve[w.id] <= 0) return; state.reloading = true; showToast('ڕیلود...'); setTimeout(() => { const take = Math.min(need, state.ammoReserve[w.id]); state.ammoInMag[w.id] += take; state.ammoReserve[w.id] -= take; state.reloading = false; renderHotbar(); }, w.reload); } function selectSlot(i) { const w = WEAPONS[i]; if (w && w.owned) { state.currentSlot = i; gunBody.material.color.setHex(w.color); renderHotbar(); } else if (i === 4) useBagItem('medkit'); else if (i === 5) useBagItem('repair'); } function useBagItem(kind) { if (state.bag[kind] <= 0) return showToast('د چانتێ تە دا نەمایە!'); if (kind === 'medkit') { state.bag.medkit--; state.hp = Math.min(state.maxHp, state.hp + 50); showToast('+50 ساخلەمی (HP)'); } else if (kind === 'repair') { state.bag.repair--; state.doorHp = state.doorMaxHp; doorMesh.visible = true; showToast('دەرگەهێ خانی چاک بوو!'); } else if (kind === 'ammo') { state.bag.ammo--; WEAPONS.forEach(w => state.ammoReserve[w.id] += w.mag); showToast('تەقەمەنی هاتە زێدەکرن!'); } updateHUD(); renderHotbar(); renderInv(); saveGame(); } function handleInteract() { const dDoor = player.pos.distanceTo(doorMesh.position); const dChest = player.pos.distanceTo(chestMesh.position); if (dDoor < 4.5 && state.doorHp < state.doorMaxHp) { if (state.bag.repair > 0) useBagItem('repair'); else if (state.money >= 40) { state.money -= 40; state.doorHp = state.doorMaxHp; doorMesh.visible = true; showToast('دەرگەهـ ب $40 چاک بوو'); } } else if (dChest < 4.0) { openModal('inv-modal'); } } 
- function renderHotbar() { const hb = document.getElementById('hotbar'); hb.innerHTML = ''; WEAPONS.forEach((w, i) => { const div = document.createElement('div'); div.className = 'hotbar-slot' + (state.currentSlot === i ? ' active' : ''); div.style.opacity = w.owned ? '1' : '0.35'; div.innerHTML = `<span class="icon">${w.icon}</span><span class="lbl">${w.name}</span><span class="count">${w.owned ? state.ammoInMag[w.id] : '🔒'}</span>`; div.onclick = () => selectSlot(i); hb.appendChild(div); }); const med = document.createElement('div'); med.className = 'hotbar-slot'; med.innerHTML = `<span class="icon">🩹</span><span class="lbl">دەرمان</span><span class="count">x${state.bag.medkit}</span>`; med.onclick = () => useBagItem('medkit'); hb.appendChild(med); const rep = document.createElement('div'); rep.className = 'hotbar-slot'; rep.innerHTML = `<span class="icon">🔨</span><span class="lbl">چاککرن</span><span class="count">x${state.bag.repair}</span>`; rep.onclick = () => useBagItem('repair'); hb.appendChild(rep); } function renderShop() { const g = document.getElementById('shop-grid'); g.innerHTML = ''; WEAPONS.forEach(w => { const el = document.createElement('div'); el.className = 'shop-item'; el.innerHTML = `<div style="font-size:26px;">${w.icon}</div><strong>${w.name}</strong><div class="price">${w.owned ? 'هاتیە کڕین' : '$' + w.price}</div><button class="${w.owned ? 'owned' : ''}" onclick="buyWeapon('${w.id}')">${w.owned ? 'ئامادەیە' : 'کڕین'}</button>`; g.appendChild(el); }); const extras = [ { id: 'ammo', icon: '📦', name: 'تەقەمەنی', price: 60 }, { id: 'medkit', icon: '🩹', name: 'دەرمان', price: 50 }, { id: 'repair', icon: '🔨', name: 'ئالاڤێ چاککرنێ', price: 45 }, { id: 'door', icon: '🚪', name: 'قایمکرنا دەرگەهی', price: 220 }, { id: 'floor', icon: '🏗️', name: 'بلندکرنا شقێ', price: 380 } ]; extras.forEach(it => { const el = document.createElement('div'); el.className = 'shop-item'; el.innerHTML = `<div style="font-size:26px;">${it.icon}</div><strong>${it.name}</strong><div class="price">$${it.price}</div><button onclick="buyExtra('${it.id}', ${it.price})">کڕین</button>`; g.appendChild(el); }); } function buyWeapon(id) { const w = WEAPONS.find(x => x.id === id); if (!w || w.owned) return; if (state.money < w.price) return showToast('پارێ تە تێرا ناکەت!'); state.money -= w.price; w.owned = true; showToast(`${w.name} هاتە کڕین!`); renderShop(); renderHotbar(); updateHUD(); saveGame(); } function buyExtra(id, price) { if (state.money < price) return showToast('پارێ تە تێرا ناکەت!'); state.money -= price; if (id === 'ammo') { state.bag.ammo++; showToast('+1 پاکێتا تەقەمەنیێ'); } else if (id === 'medkit') { state.bag.medkit++; showToast('+1 دەرمان'); } else if (id === 'repair') { state.bag.repair++; showToast('+1 ئالاڤێ چاککرنێ'); } else if (id === 'door') { state.doorLevel = Math.min(3, state.doorLevel + 1); state.doorMaxHp = 150 + (state.doorLevel - 1) * 110; state.doorHp = state.doorMaxHp; doorMesh.visible = true; doorMesh.material = new THREE.MeshStandardMaterial({ color: state.doorLevel === 2 ? 0x475569 : 0x0f172a, metalness: 0.7 }); showToast('دەرگەهـ بهێزتر لێهات!'); } else if (id === 'floor') { state.floorLevel = Math.min(3, state.floorLevel + 1); rebuildUpperFloors(); showToast(`شقە بلند بوو بۆ نهۆمێ ${state.floorLevel}!`); } updateHUD(); renderHotbar(); renderInv(); saveGame(); } function renderInv() { const bagEl = document.getElementById('inv-bag'); const chestEl = document.getElementById('inv-chest'); const labels = { ammo: '📦 تەقەمەنی', medkit: '🩹 دەرمان', repair: '🔨 چاککرن' }; bagEl.innerHTML = ''; chestEl.innerHTML = ''; Object.keys(labels).forEach(k => { const bRow = document.createElement('div'); bRow.className = 'inv-row'; bRow.innerHTML = `<span>${labels[k]} (x${state.bag[k]})</span><div><button onclick="useBagItem('${k}')">بکارئێنان</button> <button style="background:#f5b942;" onclick="transferItem('${k}','toChest')">→ سندوق</button></div>`; bagEl.appendChild(bRow); const cRow = document.createElement('div'); cRow.className = 'inv-row'; cRow.innerHTML = `<span>${labels[k]} (x${state.chest[k]})</span><button onclick="transferItem('${k}','toBag')">← چانتە</button>`; chestEl.appendChild(cRow); }); } function transferItem(k, dir) { if (dir === 'toChest' && state.bag[k] > 0) { state.bag[k]--; state.chest[k]++; } else if (dir === 'toBag' && state.chest[k] > 0) { state.chest[k]--; state.bag[k]++; } renderInv(); renderHotbar(); saveGame(); } function renderOutfits() { const grid = document.getElementById('outfit-grid'); grid.innerHTML = ''; OUTFITS.forEach(o => { const b = document.createElement('div'); b.className = 'outfit-btn' + (state.selectedOutfit === o.id ? ' selected' : ''); b.innerHTML = `<strong>${o.name}</strong><div style="color:#f5b942; font-size:11px;">${o.owned ? 'ئامادە' : '$' + o.price}</div>`; b.onclick = () => { if (!o.owned) { if (state.money < o.price) return showToast('پارێ تە تێرا ناکەت!'); state.money -= o.price; o.owned = true; } state.selectedOutfit = o.id; state.maxHp = 100 + o.hpBonus; state.hp = state.maxHp; renderOutfits(); updateHUD(); saveGame(); }; grid.appendChild(b); }); } function newRoomCode() { document.getElementById('room-code').textContent = 'ZK-' + Math.floor(1000 + Math.random() * 9000); } function openModal(id) { closeModals(); if (document.pointerLockElement) document.exitPointerLock(); document.getElementById(id).classList.add('open'); if (id === 'shop-modal') renderShop(); if (id === 'inv-modal') renderInv(); } function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); } function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(window._toastT); window._toastT = setTimeout(() => { t.style.display = 'none'; }, 1800); } function updateHUD() { document.getElementById('menu-money').textContent = '$ ' + state.money; document.getElementById('menu-kills').textContent = state.kills; document.getElementById('menu-best-wave').textContent = state.bestWave; document.getElementById('hud-money').textContent = state.money; document.getElementById('hud-wave').textContent = state.wave; document.getElementById('hud-zombies').textContent = zombies.length + state.zombiesToSpawn; document.getElementById('hud-kills').textContent = state.kills; document.getElementById('hud-door-hp').textContent = Math.max(0, Math.round((state.doorHp / state.doorMaxHp) * 100)) + '%'; document.getElementById('bar-hp').style.width = Math.max(0, (state.hp / state.maxHp) * 100) + '%'; document.getElementById('bar-stam').style.width = Math.max(0, state.stamina) + '%'; document.getElementById('txt-hp').textContent = Math.max(0, Math.round(state.hp)); } async function toggleFullscreen() { try { if (!document.fullscreenElement) { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } else { await document.exitFullscreen?.(); } } catch (e) {} } function startGame() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('hud').classList.add('active'); document.getElementById('rotate-warning').classList.add('active'); state.started = true; toggleFullscreen(); rebuildUpperFloors(); renderHotbar(); updateHUD(); 
- for (let i = 0; i < 6; i++) spawnZombie(false, i % 3 === 0); startWave(1); } 
- const mm = document.getElementById('minimap'); const mmCtx = mm.getContext('2d'); function drawMinimap() { mmCtx.clearRect(0, 0, mm.width, mm.height); const cx = mm.width / 2, cy = mm.height / 2, sc = 0.78; mmCtx.fillStyle = '#1f6f8b'; mmCtx.fillRect(cx + (-34 - player.pos.x - 16) * sc, 0, 32 * sc, mm.height); mmCtx.fillStyle = '#f5b942'; mmCtx.fillRect(cx + (housePos.x - player.pos.x - 6) * sc, cy + (housePos.z - player.pos.z - 6) * sc, 12 * sc, 12 * sc); zombies.forEach(z => { mmCtx.fillStyle = z.isBoss ? '#ef4444' : (z.isRunner ? '#f97316' : '#86efac'); mmCtx.beginPath(); mmCtx.arc(cx + (z.mesh.position.x - player.pos.x) * sc, cy + (z.mesh.position.z - player.pos.z) * sc, z.isBoss ? 4.2 : 2.6, 0, Math.PI * 2); mmCtx.fill(); }); mmCtx.fillStyle = '#38bdf8'; mmCtx.beginPath(); mmCtx.arc(cx, cy, 4, 0, Math.PI * 2); mmCtx.fill(); } 
- let prevTime = performance.now(); let menuAngle = 0; function animate(now) { requestAnimationFrame(animate); const dt = Math.min((now - prevTime) / 1000, 0.05); prevTime = now; 
- TEX.water.offset.y += dt * 0.14; const posAttr = flagMesh.geometry.attributes.position; for (let i = 0; i < posAttr.count; i++) { const x = posAttr.getX(i); posAttr.setZ(i, Math.sin(now * 0.005 + x * 1.4) * 0.18 * ((x + 2.4) / 4.8)); } posAttr.needsUpdate = true; 
- for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; tracers[i].line.material.opacity = Math.max(0, tracers[i].life * 10); if (tracers[i].life <= 0) { scene.remove(tracers[i].line); tracers.splice(i, 1); } } for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.life -= dt; pt.vel.y -= 14 * dt; pt.mesh.position.addScaledVector(pt.vel, dt); if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); } } if (!state.started) { menuAngle += dt * 0.12; camera.position.set(Math.cos(menuAngle) * 48 - 10, 18, Math.sin(menuAngle) * 48); camera.lookAt(-18, 5, -8); renderer.render(scene, camera); return; } 
- const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)); let moveX = joyX, moveZ = -joyY; if (keys['KeyW']) moveZ += 1; if (keys['KeyS']) moveZ -= 1; if (keys['KeyD']) moveX += 1; if (keys['KeyA']) moveX -= 1; const moveVec = new THREE.Vector3().addScaledVector(forward, moveZ).addScaledVector(right, moveX); const isMoving = moveVec.length() > 0.05; if (moveVec.length() > 1) moveVec.normalize(); const wantSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || state.sprinting) && isMoving && state.stamina > 5; const spd = wantSprint ? player.baseSpeed * 1.48 : player.baseSpeed; if (wantSprint) state.stamina = Math.max(0, state.stamina - 28 * dt); else state.stamina = Math.min(100, state.stamina + 16 * dt); player.pos.addScaledVector(moveVec, spd * dt); resolveCollisions(player.pos, player.radius); player.vy -= 18 * dt; player.pos.y += player.vy * dt; if (player.pos.y <= 1.75) { player.pos.y = 1.75; player.vy = 0; player.onGround = true; } camera.position.copy(player.pos); camera.rotation.set(player.pitch, player.yaw, 0); weaponGroup.position.z += (-0.52 - weaponGroup.position.z) * 0.25; if (firing && WEAPONS[state.currentSlot]?.auto) tryShoot(); 
- if (state.waveActive && state.zombiesToSpawn > 0 && zombies.length < 32) { state.spawnTimer -= dt; if (state.spawnTimer <= 0) { const isBoss = (state.wave >= 2 && state.zombiesToSpawn % 12 === 0); const isRunner = (!isBoss && Math.random() < 0.28); spawnZombie(isBoss, isRunner); state.zombiesToSpawn--; state.spawnTimer = Math.max(0.55, 1.35 - state.wave * 0.08); } } else if (state.waveActive && zombies.length === 0 && state.zombiesToSpawn === 0) { state.waveActive = false; showToast(`شەپۆل ${state.wave} ب دوماهی هات! +$200`); state.money += 200; updateHUD(); setTimeout(() => startWave(state.wave + 1), 3800); } 
- zombies.forEach(z => { const target = state.doorHp > 0 ? doorMesh.position : player.pos; const dir = new THREE.Vector3().subVectors(target, z.mesh.position); dir.y = 0; const dist = dir.length(); z.hpBg.lookAt(camera.position); z.hpFill.lookAt(camera.position); const ratio = Math.max(0.01, z.hp / z.maxHp); z.hpFill.scale.x = ratio; if (dist > 1.75) { dir.normalize(); z.mesh.position.addScaledVector(dir, z.speed * dt); z.mesh.lookAt(target.x, z.mesh.position.y, target.z); z.phase += dt * (z.isRunner ? 12 : 7.5); z.legL.rotation.x = Math.sin(z.phase) * 0.55; z.legR.rotation.x = -Math.sin(z.phase) * 0.55; z.armL.rotation.x = -1.2 + Math.sin(z.phase) * 0.22; z.armR.rotation.x = -1.2 - Math.sin(z.phase) * 0.22; } else { if (state.doorHp > 0 && target === doorMesh.position) { state.doorHp = Math.max(0, state.doorHp - (z.isBoss ? 18 : 7) * dt); if (state.doorHp <= 0) { doorMesh.visible = false; showToast('⚠️ دەرگەهێ خانی شکەست!'); } } else { state.hp = Math.max(0, state.hp - (z.isBoss ? 20 : 9) * dt); const vig = document.getElementById('damage-vignette'); vig.style.display = 'block'; clearTimeout(window._vigT); window._vigT = setTimeout(() => { vig.style.display = 'none'; }, 180); if (state.hp <= 0) { saveGame(); showToast('تۆ مری! یاری دێ دووبارە دەستپێکەت...'); setTimeout(() => location.reload(), 1600); } } } }); 
- squadmates.forEach(ally => { if (zombies.length > 0 && now - ally.lastShot > 750) { ally.lastShot = now; const z = zombies[0]; ally.mesh.lookAt(z.mesh.position.x, ally.mesh.position.y, z.mesh.position.z); const allyStart = ally.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0)); const zPt = z.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)); spawnTracer(allyStart, zPt); z.hp -= 20; if (z.hp <= 0) killZombie(z, false); } }); const prompt = document.getElementById('interact-prompt'); if (player.pos.distanceTo(doorMesh.position) < 4.5 && state.doorHp < state.doorMaxHp) { prompt.style.display = 'block'; prompt.textContent = '🔨 چاککرنا دەرگەهی (E)'; } else if (player.pos.distanceTo(chestMesh.position) < 4.0) { prompt.style.display = 'block'; prompt.textContent = '📦 ڤەکرنا سندوقا ناڤ مالێ (E)'; } else { prompt.style.display = 'none'; } updateHUD(); drawMinimap(); renderer.render(scene, camera); } window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }); loadGame(); renderOutfits(); renderHotbar(); updateHUD(); animate(performance.now()); </script> <script>
-(() => {
-const H = 4.2, HX = 24, HZ = 2, S = 9;
-const solids = [];
-const V = (x, z) => ({ x, z });
-const inside = p => p.x > HX - S && p.x < HX + S && p.z > HZ - S && p.z < HZ + S;
-const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const STAIR = V(20, -4.5);
-let floor = 0, carried = false, over = false, manHp = 100;
-
-// ---- خانیێ مەزن ----
-for (let i = solidColliders.length - 1; i >= 0; i--) {
-  const c = solidColliders[i];
-  if (c.isDoor || (c.minX >= 17 && c.maxX <= 31 && c.minZ >= -5 && c.maxZ <= 9)) solidColliders.splice(i, 1);
+<!doctype html>
+<html lang="ku-Arab" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>یاریێن هەڤالان</title>
+<style>
+:root{--bg:#f2f6ff;--fg:#14213d;--card:#fff;--a:#ffbe0b;--s:#3a0ca3;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10142b;--fg:#eef1ff;--card:#1d2347;--s:#8f7bff;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 Tahoma,sans-serif}
+main{max-width:28rem;margin:auto;padding:1.2rem;text-align:center}
+h1{color:var(--s);margin:.5rem 0 1rem}
+button,input{font:inherit;width:100%;box-sizing:border-box;padding:.8rem;margin:.35rem 0;border-radius:14px;border:2px solid var(--s);background:var(--card);color:var(--fg)}
+button.go{background:var(--a);border-color:var(--a);color:#14213d;font-weight:bold}
+button:disabled{opacity:.5}
+.big{background:var(--card);border-radius:22px;padding:2.5rem 1rem;margin:1rem 0;font-size:1.5rem}
+button.ok:disabled{background:#2a9d5c;color:#fff;opacity:1}
+button.no:disabled{background:#d62839;color:#fff;opacity:1}
+.big{border-bottom:6px solid var(--a)}
+body{background:linear-gradient(170deg,#1b1464,#4a1a8a 60%,#8a1c7c) fixed;color:#fff}
+:root{--fg:#fff;--card:#ffffff1c;--s:#ffffff55;color-scheme:dark}
+h1{color:#ffd60a}h3{text-align:start;margin:1rem 0 0}
+header div{font-size:4rem}header p{opacity:.8;margin:0}
+.tile{display:flex;align-items:center;gap:1rem;text-align:start;border:0;border-radius:24px;padding:1.1rem;box-shadow:0 6px 0 #0005;margin:.7rem 0}
+.tile i{font-size:2.6rem;font-style:normal}.tile b,.tile small{display:block}
+.c1{background:linear-gradient(120deg,#ff006e,#fb5607)}.c2{background:linear-gradient(120deg,#3a86ff,#6a3df0)}.c3{background:linear-gradient(120deg,#06a77d,#0077b6)}
+.tile:active{transform:translateY(4px);box-shadow:none}
+.teams,.grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.teams>div{border-radius:16px;padding:.6rem}.teams span,.teams b{display:block}.t0{background:#c1121f}.t1{background:#1565c0}
+.code{font-size:3rem;letter-spacing:.3rem;color:#ffd60a}
+canvas,img{width:100%;border-radius:16px;background:#fff;touch-action:none;display:block}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const app=document.getElementById('app');
+const words=['نەخۆشخانە','قوتابخانە','بازاڕ','فڕۆکەخانە','چێشتخانە','چیا','دەریا','سینەما','یاریگەها تەپا پێ','داوەت','باخچە','نانەواخانە','پەرتووکخانە','سەرتاشخانە','بانک'];
+let n=4,spy,word,i,timer;
+const rnd=x=>Math.floor(Math.random()*x);
+function view(html,actions={}){
+  clearInterval(timer);
+  app.innerHTML=html;
+  for(const [id,f] of Object.entries(actions)) document.getElementById(id).onclick=f;
 }
-scene.children.filter(o => o.isMesh && (o.material === wallMat || o === floorMesh)).forEach(o => scene.remove(o));
-
-function box(x, y, z, w, h, d, mat, solid = true) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  scene.add(m);
-  if (solid) { m.updateMatrixWorld(); solids.push(m); }
-  return m;
+const btn=(id,t,go)=>`<button id="${id}" class="${go?'go':''}">${t}</button>`;
+function home(){
+  const tile=(id,c,i,t,d)=>`<button id="${id}" class="tile ${c}"><i>${i}</i><span><b>${t}</b><small>${d}</small></span></button>`;
+  view(`<header><div>🎲</div><h1>یاریێن هەڤالان</h1><p>کۆم ببن، یاری بکەن، کەیف بکەن</p></header><h3>ئۆنلاین</h3>${tile('on','c1','🌍','دگەل هەڤالان','ژوور، دوو تیم، 10 کەس')}<h3>ل سەر ئێک مۆبایلێ</h3>${tile('z','c2','🧠','پسیار و بەرسڤ','4 بابەت، 124 پسیار')}${tile('s','c3','🕵️','سیخوڕێ ڤەشارتی','3 هەتا 12 کەس')}`,{on:online,s:setup,z:cats});
 }
-const glass = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.18 });
-
-// دیوارەک ب دو پەنجەران
-function wall(cx, cz, len, alongX, f) {
-  const y = f * H;
-  const part = (off, w, py, h, mat, solid) =>
-    box(cx + (alongX ? off : 0), y + py, cz + (alongX ? 0 : off), alongX ? w : 0.5, h, alongX ? 0.5 : w, mat, solid);
-  const u = len / 5;
-  [-2, 0, 2].forEach(i => part(i * u, u, 2.1, H, wallMat));
-  [-1, 1].forEach(i => {
-    part(i * u, u, 0.55, 1.1, wallMat);
-    part(i * u, u, 3.6, 1.2, wallMat);
-    part(i * u, u, 2.05, 1.9, glass, false);
-  });
+function setup(){
+  view(`<h1>سیخوڕێ ڤەشارتی</h1><p>هوین چەند کەسن؟ (3 هەتا 12)</p>
+  <input id="n" type="number" min="3" max="12" value="${n}">${btn('g','دەست پێ بکە',1)}${btn('h','ڤەگەڕە')}`,{
+    g:()=>{n=Math.min(12,Math.max(3,parseInt(document.getElementById('n').value)||4));spy=rnd(n);word=words[rnd(words.length)];i=0;pass()},
+    h:home});
 }
-let floors = 1;
-try { floors = Math.min(3, Math.max(1, +localStorage.getItem('pira_floors') || 1)); } catch (e) {}
-function buildFloor(f) {
-  if (!f) box(HX, 0.05, HZ, 2 * S, 0.3, 2 * S, woodMat);
-  else {
-    box(HX, f * H + 0.05, 3, 2 * S, 0.3, 16, woodMat);
-    box(17.25, f * H + 0.05, -6, 4.5, 0.3, 2, woodMat);
-    box(30.15, f * H + 0.05, -6, 5.7, 0.3, 2, woodMat);
+function pass(){
+  view(`<div class="big">مۆبایلێ بدە یاریکەرێ ${i+1}</div>${btn('r','پەیڤا من نیشا بدە',1)}`,{r:reveal});
+}
+function reveal(){
+  view(`<div class="big">${i===spy?'تو سیخوڕی! خۆ ئاشکەرا نەکە.':'پەیڤ: <b>'+word+'</b>'}</div>${btn('k','ڤەشێرە',1)}`,{
+    k:()=>{++i<n?pass():talk()}});
+}
+function talk(){
+  view(`<h1>پرسیاران ژ ئێک بکەن</h1><div class="big" id="t">3:00</div>${btn('v','دەنگ بدەن',1)}`,{v:vote});
+  const end=Date.now()+180000;
+  timer=setInterval(()=>{
+    const s=Math.max(0,Math.round((end-Date.now())/1000));
+    document.getElementById('t').textContent=s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'دەم خلاس بوو!';
+  },500);
+}
+function vote(){
+  const a={};let h='<h1>هوین گومانێ ل کێ دکەن؟</h1>';
+  for(let p=0;p<n;p++){h+=btn('p'+p,'یاریکەر '+(p+1));a['p'+p]=()=>result(p)}
+  view(h,a);
+}
+function result(p){
+  view(`<div class="big">${p===spy?'هەوە سیخوڕ گرت!':'خەلەت بوو! سیخوڕ بر.'}<br>سیخوڕ: یاریکەر ${spy+1}<br>پەیڤ: ${word}</div>
+  ${p===spy?'<p>سیخوڕ دشێت پەیڤێ بێژیت؛ ئەگەر ڕاست بێژیت، ئەو دبەت.</p>':''}${btn('g','جارەکا دی',1)}${btn('h','لاپەڕەیێ سەرەکی')}`,{g:setup,h:home});
+}
+const Q={
+'ئایینی':`قورئان ژ چەند سووران پێک دهێت؟|114|110|120
+ستوونێن ئیسلامێ چەندن؟|5|6|4
+ستوونێن ئیمانێ چەندن؟|6|5|7
+نڤێژێن فەرز د ڕۆژێ دا چەندن؟|5|3|7
+ڕۆژی د کیژ هەیڤێ دا فەرزە؟|ڕەمەزان|شەعبان|شەوال
+پێغەمبەر محمد (س) ل کیژ باژێری ژدایک بوو؟|مەککە|مەدینە|تائیف
+سوورا ئێکێ یا قورئانێ کیژە؟|الفاتحە|البقرة|الناس
+درێژترین سوورە کیژە؟|البقرة|آل عمران|النساء
+کورتترین سوورە کیژە؟|الكوثر|الإخلاص|العصر
+قیبلا موسلمانان کیژە؟|کەعبە|مزگەفتا ئەقسا|مزگەفتا پێغەمبەر
+کیژ پێغەمبەری کەشتی چێکر؟|نووح|هوود|صالح
+کیژ پێغەمبەر چوو د زکێ ماسی دا؟|یوونس|ئەییووب|لووت
+دار عەسا موعجیزا کیژ پێغەمبەری بوو؟|مووسا|عیسا|داوود
+بابێ مرۆڤاتیێ کییە؟|ئادەم|ئیبراهیم|نووح
+خەلیفەیێ ئێکێ کی بوو؟|ئەبووبەکر|عومەر|عەلی
+خەلیفەیێ دووێ کی بوو؟|عومەر|عوسمان|عەلی
+قورئان ب کیژ زمانی هاتیە خوارێ؟|عەرەبی|عیبری|فارسی
+دەستپێکا هاتنا وەحیێ ل کیرێ بوو؟|شکەفتا حەرا|شکەفتا ثەور|چیایێ ئوحود
+فریشتێ وەحیێ کی بوو؟|جوبرەئیل|میکائیل|ئیسرافیل
+حەج د کیژ هەیڤێ دا دهێتە کرن؟|ذو الحجة|محرم|رجب
+جەژنا ڕەمەزانێ د کیژ هەیڤێ دایە؟|شەوال|رەجەب|صەفەر
+قورئان د چەند جوزئان دایە؟|30|20|40
+کیژ سوورە ب بسم الله دەست پێ ناکەت؟|التوبة|الأنفال|يس
+دایکا پێغەمبەر (س) ناڤێ وێ چ بوو؟|ئامینە|خەدیجە|حەلیمە
+ژنا ئێکێ یا پێغەمبەر (س) کی بوو؟|خەدیجە|عائیشە|حەفصە
+ئەو پێغەمبەرێ دگەل مێرووییان ئاخفتی؟|سلێمان|زەکەریا|یەحیا
+نڤێژا مەغرەب چەند ڕکعەتن؟|3|4|2
+نڤێژا سپێدێ چەند ڕکعەتن؟|2|3|4
+کۆچا پێغەمبەر (س) بۆ کیڤە بوو؟|مەدینە|قودس|یەمەن
+بلالێ حەبەشی ب چ دهێتە ناسین؟|بانگدەرێ ئێکێ|خەلیفە|نڤیسەرێ قورئانێ
+شەڕێ ئێکێ یێ مەزن د ئیسلامێ دا؟|بەدر|ئوحود|خەندەق`,
+'وەرزشی':`تیمەکا تەپا پێ چەند یاریکەر ل گۆڕەپانێ نە؟|11|10|12
+یارییا تەپا پێ چەند دەقەیە؟|90|80|100
+جامێ جیهانی هەر چەند ساڵان جارەکێ یە؟|4|2|5
+جامێ جیهانی 2022 کێ بر؟|ئەرجەنتین|فەرەنسا|برازیل
+کیژ وەڵاتی پتر جامێ جیهانی بریە؟|برازیل|ئەلمانیا|ئیتالیا
+جامێ جیهانی یێ ئێکێ ل کیرێ بوو؟|ئوروگوای|برازیل|ئیتالیا
+جامێ جیهانی 2018 کێ بر؟|فەرەنسا|کرواتیا|بەلجیکا
+یاریگەها سانتیاگۆ بێرنابێو یا کیژ تیمێ یە؟|ریال مەدرید|بارسێلۆنا|ئەتلەتیکۆ
+یاریگەها کامپ نوو یا کیژ تیمێ یە؟|بارسێلۆنا|ڤالێنسیا|میلان
+یاریگەها ئۆڵد ترافۆرد یا کێ یە؟|مانچستەر یونایتد|لیڤەرپوول|چێلسی
+مێسی ژ کیژ وەڵاتی یە؟|ئەرجەنتین|ئیسپانیا|برازیل
+ڕۆناڵدۆ (CR7) ژ کیژ وەڵاتی یە؟|پورتوگال|ئیسپانیا|ئیتالیا
+باسکێتبۆڵ: تیمەک چەند یاریکەر ل گۆڕەپانێ نە؟|5|6|7
+ڤۆلیبۆڵ: تیمەک چەند یاریکەرن؟|6|5|7
+کارتێ سۆر د تەپا پێ دا چیە؟|دەرئێخستن|ئاگەهدارکرن|گۆل
+ژ خالا پەنالتیێ هەتا گۆلێ چەند مەترن؟|11|9|16
+ئۆلۆمپیادێن هاڤینێ 2024 ل کیرێ بوون؟|پاریس|تۆکیۆ|لەندەن
+ئەڵقەیێن ئۆلۆمپی چەندن؟|5|4|6
+یارییا ویمبلدۆن یا چ وەرزشە؟|تێنس|گۆلف|کریکێت
+ماراثۆن نێزیکی چەند کیلۆمەترانە؟|42|21|50
+شەترەنج: ل دەستپێکێ هەر کەسەک چەند پارچەیێن خۆ هەنە؟|16|12|18
+کیژ پارچە ب شکلێ L دچیت؟|هەسپ|فیل|قەلا
+محەمەد عەلی کلای ب چ دهێتە ناسین؟|بۆکس|کاراتێ|زۆرانبازی
+یوسەین بۆڵت ب چ دهێتە ناسین؟|ڕەڤین|مەلەڤانی|بازدان
+مایکل فیلپس ب چ دهێتە ناسین؟|مەلەڤانی|ڕەڤین|تێنس
+مایکل جۆردان ب چ دهێتە ناسین؟|باسکێتبۆڵ|تێنس|ڕەڤین
+جامێ جیهانی 2014 کێ بر؟|ئەلمانیا|ئەرجەنتین|هۆڵەندا
+جامێ جیهانی 2010 کێ بر؟|ئیسپانیا|هۆڵەندا|ئەلمانیا
+جامێ جیهانی 2022 ل کیرێ بوو؟|قەتەر|ڕووسیا|ئیمارات
+هاتریک یانی چەند گۆل ژ ئێک یاریکەری؟|3|2|4
+تیمێ لیڤەرپوولێ ژ کیژ وەڵاتی یە؟|ئینگلتەرا|ئیسکۆتلەندا|ئیرلەندا`,
+'زانستی':`فۆرمۆلا ئاڤێ چیە؟|H2O|CO2|O2
+نێزیکترین هەسارە بۆ ڕۆژێ؟|عەتارد|زوهرە|مەریخ
+مەزنترین هەسارە؟|موشتەری|زوحەل|ئۆرانۆس
+هەسارا سۆر کیژە؟|مەریخ|زوهرە|نێپتوون
+ڕووەک کیژ گازێ وەردگرن؟|CO2|ئۆکسجین|هیدرۆجین
+مرۆڤێ مەزن چەند هەستیکێن خۆ هەنە؟|206|180|300
+دلێ مرۆڤی چەند ژوورن؟|4|2|3
+مەزنترین ئەندامێ لەشی؟|پێست|جەرگ|مێشک
+ئاڤ ل چەند پلێ دکەلیت؟ (ل ئاستێ دەریایێ)|100|90|120
+ئاڤ ل چەند پلێ دبیتە بەفر؟|0|10|-10
+هێمایێ زێڕی چیە؟|Au|Ag|Fe
+هێمایێ ئاسنی چیە؟|Fe|Ir|As
+هێمایێ زیڤی چیە؟|Ag|Au|Si
+ڕۆژ چیە؟|ستێرک|هەسارە|هەیڤ
+گازا پتر د هەوایێ دا؟|نایترۆجین|ئۆکسجین|CO2
+ڕەقترین مادەیا سروشتی ژ ڤان؟|ئەلماس|ئاسن|زێڕ
+یەکەیا هێزێ چیە؟|نیوتن|جوول|وات
+یەکەیا بەرخۆدانا کارەبێ؟|ئۆم|ڤۆڵت|ئەمپێر
+خرۆکێن سۆر چ دگوهێزن؟|ئۆکسجین|هۆرمۆن|ڤیتامین
+ڤیتامینێ ڕۆژێ دهێتە چێکرن؟|D|C|B12
+مەزنترین گیانەوەر؟|نەهەنگێ شین|فیل|زەڕافە
+بلندترین گیانەوەر؟|زەڕافە|فیل|حێشتر
+گیانەوەرێ شیردەر یێ دفڕیت؟|شەڤشەڤۆک|هەلۆ|نەعامە
+حەشەرە چەند پێ هەنە؟|6|8|4
+پیرەهەڤۆک چەند پێ هەنە؟|8|6|10
+هێزا ڕاکێشانێ کێ ب ناڤ و دەنگ کر؟|نیوتن|ئەدیسۆن|داروین
+تیۆرا ڕێژەیی یا کێ یە؟|ئەینشتاین|نیوتن|گالیلۆ
+زەڤی د چەند ڕۆژان دا ل دۆر ڕۆژێ دزڤڕیت؟|365|300|400
+بلندترین چیایێ جیهانێ؟|ئێڤەرێست|کەی تو|ئارارات
+DNA ب پتری ل کیژ پشکا خانێ یە؟|ناڤک|پەردە|سیتۆپلازم
+لەزا ڕووناهیێ نێزیکی (کم/چرکە)؟|300,000|3,000|30,000`,
+'گشتی':`پایتەختێ هەرێما کوردستانێ؟|هەولێر|دهۆک|سلێمانی
+پایتەختێ عیراقێ؟|بەغدا|بەسرە|مووسل
+نەورۆز کەنگی یە؟|21ی ئاداری|1ی نیسانێ|1ی کانوونێ
+پایتەختێ تورکیێ؟|ئەنقەرە|ئەستەنبۆل|ئیزمیر
+پایتەختێ ئیرانێ؟|تەهران|ئەسفەهان|تەورێز
+پایتەختێ سووریێ؟|دیمەشق|حەلەب|حمس
+پایتەختێ فەرەنسا؟|پاریس|لیۆن|مارسیلیا
+پایتەختێ ژاپۆنێ؟|تۆکیۆ|ئۆساکا|کیۆتۆ
+پایتەختێ میسرێ؟|قاهیرە|ئەسکەندەریە|ئەسوان
+پایتەختێ ئەلمانیا؟|بەرلین|میونخ|هامبۆرگ
+پایتەختێ ئیتالیا؟|ڕۆما|میلان|ناپۆلی
+پایتەختێ ئیسپانیا؟|مەدرید|بارسێلۆنا|سیڤیلیا
+پایتەختێ ڕووسیا؟|مۆسکۆ|سانت پیترسبورگ|کازان
+پایتەختێ ئوسترالیا؟|کانبێرا|سیدنی|مەلبورن
+پایتەختێ کەنەدا؟|ئۆتاوا|تۆرۆنتۆ|ڤانکۆڤەر
+پایتەختێ ئەردەنێ؟|عەممان|عەقەبە|ئیربد
+پارزەمین چەندن (ب ژمارا بەربەلاڤ)؟|7|5|9
+مەزنترین ئوقیانووس؟|ئارام|ئەتلەسی|هندی
+مەزنترین وەڵات ب ڕووبەری؟|ڕووسیا|کەنەدا|چین
+بچووکترین وەڵات؟|ڤاتیکان|مۆناکۆ|مالتا
+ئەهرامێن ناڤدار ل کیرێ نە؟|میسر|عیراق|یۆنان
+شارستانیا بابلێ ل کیرێ بوو؟|عیراق|ئیران|میسر
+سەلاحەدینێ ئەییووبی ژ کیژ نەتەوەی بوو؟|کورد|عەرەب|تورک
+نڤیسەرێ مەم و زین کییە؟|ئەحمەدێ خانی|مەلایێ جزیری|فەقیێ تەیران
+ساڵەک چەند هەیڤە؟|12|10|13
+حەفتی چەند ڕۆژە؟|7|6|8
+سەعەتەک چەند چرکەیە؟|3600|360|6000
+ڕەنگێ شین و زەرد تێکەل ببن؟|کەسک|مۆر|پرتەقالی
+کەلا هەولێرێ ل کیژ باژێرییە؟|هەولێر|کەرکووک|زاخۆ
+پرا دەلال ل کیرێ یە؟|زاخۆ|ئاکرێ|ئامێدی
+دیوارێ مەزن ل کیژ وەڵاتی یە؟|چین|هند|ژاپۆن`};
+
+let pl,sc,list,q,cat;
+function cats(){
+  const a={h:home};let h='<h1>پسیار و بەرسڤ</h1><p>بابەتەکی هەلبژێرە</p>';
+  Object.keys(Q).forEach((k,x)=>{h+=btn('c'+x,k);a['c'+x]=()=>{cat=k;players()}});
+  view(h+btn('h','ڤەگەڕە'),a);
+}
+function players(){
+  const a={h:cats};let h=`<h1>${cat}</h1><p>چەند یاریکەر؟ هەر ئێک 10 پسیار</p>`;
+  [1,2,3].forEach(k=>{h+=btn('n'+k,k+' یاریکەر',1);a['n'+k]=()=>{
+    pl=k;sc=Array(k).fill(0);q=0;
+    list=Q[cat].split('\n').map(l=>[l,Math.random()]).sort((x,y)=>x[1]-y[1]).map(x=>x[0].split('|')).slice(0,10*k);ask()}});
+  view(h+btn('h','ڤەگەڕە'),a);
+}
+function ask(){
+  const [t,...o]=list[q],p=q%pl,opts=o.map(x=>[x,Math.random()]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  let s=20,done=false;
+  view(`<p>یاریکەر ${p+1} | پسیار ${Math.floor(q/pl)+1}/10 | خال ${sc[p]}</p><p id="t">⏱ 20</p><div class="big" dir="auto">${t}</div>`+opts.map((x,j)=>btn('o'+j,'<bdi>'+x+'</bdi>')).join('')+'<div id="nx"></div>');
+  const bs=[...app.querySelectorAll('button')];
+  function end(j){
+    if(done)return;done=true;clearInterval(timer);
+    bs.forEach((b,k)=>{b.disabled=true;if(opts[k]===o[0])b.classList.add('ok')});
+    if(j>=0){if(opts[j]===o[0])sc[p]+=10+s;else bs[j].classList.add('no')}
+    const nx=document.getElementById('nx');nx.innerHTML=btn('nb','پاشتر',1);
+    nx.firstChild.onclick=()=>{++q<list.length?ask():final()};
   }
-  wall(HX, HZ - S, 2 * S, true, f);
-  wall(HX, HZ + S, 2 * S, true, f);
-  wall(HX + S, HZ, 2 * S, false, f);
-  if (f) wall(HX - S, HZ, 2 * S, false, f);
-  if (f) {
-    const y = (f - 1) * H, edge = new THREE.MeshStandardMaterial({ color: 0xf5b942 });
-    for (let i = 0; i < 12; i++) {
-      const x = 20.3 + i * 0.55, top = (i + 1) * H / 12;
-      box(x, y + top / 2, -5.9, 0.55, top, 1.6, stoneMat, false);
-      box(x - 0.24, y + top + 0.03, -5.9, 0.1, 0.06, 1.6, edge, false);
-      if (i % 2) box(x, y + top + 0.5, -5.1, 0.08, 1, 0.08, woodMat, false);
+  bs.forEach((b,j)=>b.onclick=()=>end(j));
+  timer=setInterval(()=>{document.getElementById('t').textContent='⏱ '+(--s);if(s<=0)end(-1)},1000);
+}
+function final(){
+  const r=sc.map((v,x)=>[v,x+1]).sort((a,b)=>b[0]-a[0]);
+  view('<h1>🏆 ئەنجام</h1>'+r.map(x=>`<div class="big">یاریکەر ${x[1]}: ${x[0]} خال</div>`).join('')+btn('g','جارەکا دی',1)+btn('h','لاپەڕەیێ سەرەکی'),{g:players,h:home});
+}
+
+// ====== ONLINE ======
+const DB_URL='https://aram12-21246-default-rtdb.firebaseio.com'; // لینکێ Firebase Realtime Database ل ڤێرە دانە
+let db,ref,R,code,key,me,myName='';
+try{me=localStorage.pid}catch(e){}
+if(!me){me='p'+Math.random().toString(36).slice(2,10);try{localStorage.pid=me}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,'').replace(/ی/g,'ي').replace(/ک/g,'ك');
+const mix=a=>a.map(x=>[x,Math.random()]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+const TN=['🔴 تیما سۆر','🔵 تیما شین'];
+const team=t=>Object.entries(R.players||{}).filter(x=>x[1].t===t);
+function online(){
+  if(!DB_URL)return view('<h1>ئۆنلاین</h1><p>هێشتا Firebase نەهاتیە گرێدان.</p>'+btn('h','ڤەگەڕە'),{h:home});
+  if(!db){firebase.initializeApp({databaseURL:DB_URL});db=firebase.database()}
+  view(`<h1>دگەل هەڤالان</h1><input id="nm" maxlength="14" placeholder="ناڤێ تە" value="${esc(myName)}">${btn('mk','ژوورەکا نوی چێکە',1)}<input id="cd" inputmode="numeric" maxlength="5" placeholder="کۆدێ ژوورێ">${btn('jn','داخل ببە')}${btn('h','ڤەگەڕە')}`,{mk:()=>enter(true),jn:()=>enter(false),h:home});
+}
+async function enter(make){
+  myName=$('nm').value.trim();if(!myName)return alert('ناڤێ خۆ بنڤیسە');
+  code=make?String(10000+rnd(90000)):$('cd').value.trim();
+  if(!/^\d{5}$/.test(code))return alert('کۆد 5 ژمارەنە');
+  try{
+    ref=db.ref('rooms/'+code);
+    const old=(await ref.get()).val();
+    if(!make&&!old)return alert('ئەڤ ژوور نینە');
+    const res=await ref.child('players').transaction(P=>{
+      P=P||{};if(P[me]){P[me].n=myName;return P}
+      const c=t=>Object.values(P).filter(x=>x.t===t).length;
+      if(c(0)+c(1)>=10)return;
+      P[me]={n:myName,t:c(0)<=c(1)?0:1};return P});
+    if(!res.committed)return alert('ژوور تژییە (10 کەس)');
+    key='';ref.on('value',s=>{R=s.val()||{};draw()});
+  }catch(e){alert('خەلەتیا گرێدانێ')}
+}
+function leave(){ref.off();ref.child('players/'+me).remove();home()}
+function show(k,html,act){if(k!==key||!$('live')){key=k;view(html+'<div id="live"></div>',act)}}
+function scoreBar(a,b){return `<div class="teams"><div class="t0">${TN[0]}<b>${a}</b></div><div class="t1">${TN[1]}<b>${b}</b></div></div>`}
+function draw(){
+  if(!R.players||!R.players[me])return;
+  const g=R.g;
+  if(!g)return lobby();
+  g.type==='quiz'?teamQuiz(g):drawing(g);
+}
+function lobby(){
+  const act={x:leave,sw:async()=>{const t=1-R.players[me].t;if(team(t).length>=5)return alert('ئەو تیمە تژییە');ref.child('players/'+me+'/t').set(t)},
+    dr:()=>ref.child('g').set({type:'draw',turn:0,phase:0,id:Date.now()})};
+  Object.keys(Q).forEach((k,x)=>act['c'+x]=()=>ref.child('g').set({type:'quiz',i:0,id:Date.now(),
+    qs:mix(Q[k].split('\n')).slice(0,10).map(l=>{const [t,...o]=l.split('|');const m=mix(o);return{t,o:m,c:m.indexOf(o[0])}})}));
+  key='';
+  view(`<p>کۆدێ ژوورێ</p><div class="code">${code}</div><div class="teams">`+[0,1].map(t=>`<div class="t${t}">${TN[t]} ${team(t).length}/5`+team(t).map(([id,p])=>`<span>${esc(p.n)}${id===me?' (تو)':''}</span>`).join('')+'</div>').join('')+`</div>${btn('sw','🔁 تیما خۆ بگوهۆرە')}<h3>🧠 پسیار و بەرسڤ</h3><div class="grid">`+Object.keys(Q).map((k,x)=>btn('c'+x,k)).join('')+`</div><h3>🎨 یارییا وێنان</h3>${btn('dr','دەست پێ بکە',1)}${btn('x','دەرکەڤە')}`,act);
+}
+function teamQuiz(g){
+  const q=g.qs[g.i],all=g.ans||{},sc=[0,0];
+  Object.entries(all).forEach(([i,a])=>Object.entries(a).forEach(([id,v])=>{const p=R.players[id];if(p&&g.qs[i]&&v===g.qs[i].c)sc[p.t]++}));
+  const mine=(all[g.i]||{})[me],done=mine!==undefined;
+  if(!q){key='';return view('<h1>🏆 ئەنجام</h1>'+scoreBar(...sc)+btn('l','ڤەگەڕە ژوورێ',1),{l:()=>ref.child('g').remove()})}
+  const act={nx:()=>ref.child('g/i').set(g.i+1)};
+  q.o.forEach((o,j)=>act['o'+j]=()=>ref.child(`g/ans/${g.i}/${me}`).set(j));
+  show(`q${g.id}_${g.i}_${done}`,`<p>پسیار ${g.i+1}/${g.qs.length}</p><div class="big">${q.t}</div>`+q.o.map((o,j)=>`<button id="o${j}" ${done?'disabled':''} class="${done?(j===q.c?'ok':j===mine?'no':''):''}"><bdi>${o}</bdi></button>`).join('')+btn('nx','پسیارا پاشتر'),act);
+  $('live').innerHTML=scoreBar(...sc)+`<p>بەرسڤ دان: ${Object.keys(all[g.i]||{}).length}/${Object.keys(R.players).length}</p>`;
+}
+function drawing(g){
+  const at=g.turn%2,mineT=R.players[me].t,pics=Object.entries(g.pics||{}),gs=g.guess||{},sc=[...[0,1].map(t=>(R.sc||{})['t'+t]||0)];
+  const right=([id,p])=>gs[id]&&(gs[id].ok||norm(gs[id].v)===norm(p.name));
+  const now=pics.filter(right).length;sc[1-at]+=now;
+  const next=()=>ref.update({['sc/t'+(1-at)]:sc[1-at],g:{type:'draw',turn:g.turn+1,phase:0,id:Date.now()}});
+  const end={l:()=>ref.update({g:null,sc:null})};
+  if(!g.phase){
+    if(mineT!==at){show('w'+g.id,`<h1>🎨 ${TN[at]} وێنە چێدکەت</h1><p>چاڤەڕێ بە...</p>`+btn('l','ڤەگەڕە ژوورێ'),end)}
+    else{
+      const n=pics.filter(x=>x[0].startsWith(me)).length;
+      if(n>=2)show('f'+g.id,'<h1>وێنێن تە هاتن فرێکرن ✅</h1>'+btn('go','نیشا تیما دی بدە',1),{go:()=>ref.child('g/phase').set(1)});
+      else{
+        show(`d${g.id}_${n}`,`<h1>وێنێ ${n+1} چێکە</h1><canvas id="cv" width="300" height="300"></canvas><input id="pn" maxlength="30" placeholder="ناڤێ وێنەی (نهێنی)">${btn('sd','فرێکە',1)}${btn('cl','پاقژ بکە')}${btn('go','تەمام، نیشا تیما دی بدە')}`,{
+          sd:()=>{const name=$('pn').value.trim();if(!name)return alert('ناڤێ وێنەی بنڤیسە');ref.child(`g/pics/${me}_${n}`).set({name,img:$('cv').toDataURL('image/jpeg',.5),by:R.players[me].n})},
+          cl:()=>pad(),go:()=>pics.length?ref.child('g/phase').set(1):alert('هێشتا وێنە نینە')});
+        if(!$('cv').onpointerdown)pad();
+      }
     }
-    box(23.3, y + H / 2 + 1.15, -5.1, 7.8, 0.12, 0.12, edge, false).rotation.z = Math.atan(H / 6.6);
+  }else{
+    const act={nx:next,...end};
+    pics.forEach(([id])=>{act['s'+id]=()=>{const v=$('i'+id).value.trim();if(v)ref.child('g/guess/'+id).set({v})};act['a'+id]=()=>ref.child(`g/guess/${id}/ok`).set(true)});
+    const state=pics.map(x=>(right(x)?1:0)+((gs[x[0]]||{}).v||'')).join();
+    const typed={};pics.forEach(([id])=>{if($('i'+id))typed[id]=$('i'+id).value});
+    show('g'+g.id+state,`<h1>${TN[1-at]} بزانن!</h1>`+pics.map(([id,p])=>{
+      const ok=right([id,p]),w=gs[id]?esc(gs[id].v):'';
+      return `<div class="big"><img src="${/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.img)?p.img:''}">`+(ok?`<b>✅ ${esc(p.name)}</b>`:mineT!==at?`<p>${w?'❌ '+w:''}</p><input id="i${id}" placeholder="ئەڤە چیە؟">${btn('s'+id,'بەرسڤ بدە',1)}`:`<p>${esc(p.name)}</p>`+(w?`<p>${w}</p>${btn('a'+id,'✓ ڕاستە، قبوول بکە')}`:''))+'</div>'}).join('')+btn('nx','دۆرا تیما دی',1)+btn('l','ب دوماهی بینە'),act);
+    Object.entries(typed).forEach(([id,v])=>{if($('i'+id))$('i'+id).value=v});
   }
+  if($('live'))$('live').innerHTML=scoreBar(...sc);
 }
-for (let f = 0; f < floors; f++) buildFloor(f);
-const roof = box(HX, floors * H, HZ, 2 * S, 0.3, 2 * S, stoneMat);
-// دیوارێ دەرگەهی
-[-1, 1].forEach(s => {
-  const c = HZ + s * 5.3, x = HX - S;
-  [-2.45, 2.45].forEach(o => box(x, 2.1, c + o, 0.5, H, 2.5, wallMat));
-  box(x, 0.55, c, 0.5, 1.1, 2.4, wallMat);
-  box(x, 3.6, c, 0.5, 1.2, 2.4, wallMat);
-  box(x, 2.05, c, 0.1, 1.9, 2.4, glass, false);
-});
-box(HX - S, 3.6, HZ, 0.5, 1.2, 3.2, wallMat);
-
-addBoxCollider(HX, HZ - S, 2 * S, 0.6);
-addBoxCollider(HX, HZ + S, 2 * S, 0.6);
-addBoxCollider(HX + S, HZ, 0.6, 2 * S);
-[-1, 1].forEach(s => addBoxCollider(HX - S, HZ + s * 5.3, 0.6, 7.4));
-doorMesh.position.x = HX - S;
-addBoxCollider(HX - S, HZ, 0.6, 3.2, true);
-chestMesh.position.set(31, 0.65, -5);
-addBoxCollider(31, -5, 1.6, 1.1);
-houseLight.distance = 30;
-[1, 2].forEach(f => { const l = new THREE.PointLight(0xffd28a, 1, 20); l.position.set(HX, f * H + 3, HZ); scene.add(l); });
-
-rebuildUpperFloors = () => { state.floorLevel = 3; };
-const baseBuy = buyExtra;
-buyExtra = (id, price) => {
-  if (id === 'floor' || (id === 'door' && state.doorLevel >= 3)) return showToast('گەهشتیە بلندترین ئاست');
-  baseBuy(id, price);
-};
-
-// ---- تەخت و زەلام ----
-box(30, 0.5, 8, 3, 0.6, 1.6, woodMat, false);
-const man = new THREE.Group();
-const part = (x, w, h, d, color) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color }));
-  m.position.x = x; man.add(m);
-};
-part(0, 1, 0.35, 0.7, 0x7c5c3b);
-part(-0.75, 0.45, 0.4, 0.45, 0xd9b38c);
-part(0.95, 0.9, 0.28, 0.55, 0x334155);
-man.position.set(30, 1, 8);
-man.userData.floor = 0;
-scene.add(man);
-
-// ---- دوگمێن پەیسکێ ----
-const bar = document.createElement('div');
-bar.style.cssText = 'position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:40;display:none;gap:10px';
-[['⬆️ سەرکەڤە', 1], ['⬇️ وەرە خوارێ', -1]].forEach(([t, d]) => {
-  const b = document.createElement('button');
-  b.className = 'btn-secondary'; b.textContent = t;
-  b.onclick = () => climb(d);
-  bar.appendChild(b);
-});
-document.body.appendChild(bar);
-const nearStair = () => flat(player.pos, STAIR) < 3 && inside(player.pos);
-function climb(d) {
-  if (!nearStair()) return;
-  floor = Math.max(0, Math.min(floors - 1, floor + d));
-  player.pos.y = floor * H + 1.75;
-  showToast('نهۆمێ ' + (floor + 1));
+function pad(){
+  const c=$('cv'),x=c.getContext('2d');let on=false;
+  x.fillStyle='#fff';x.fillRect(0,0,300,300);x.lineWidth=4;x.lineCap='round';x.strokeStyle='#111';
+  const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*300/r.height]};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...at(e))};
+  c.onpointermove=e=>{if(on){x.lineTo(...at(e));x.stroke()}};
+  c.onpointerup=c.onpointercancel=()=>on=false;
 }
-window.addEventListener('keydown', e => {
-  if (e.code === 'PageUp') climb(1);
-  if (e.code === 'PageDown') climb(-1);
-});
-
-const nearMan = () => !carried && man.userData.floor === floor && flat(player.pos, man.position) < 3;
-const baseInteract = handleInteract;
-handleInteract = () => {
-  if (carried) {
-    carried = false;
-    man.userData.floor = floor;
-    man.position.set(player.pos.x, floor * H + 0.5, player.pos.z);
-    man.visible = true;
-    player.baseSpeed = 9;
-  } else if (nearMan()) {
-    carried = true; man.visible = false; player.baseSpeed = 6;
-    showToast('تە زەلام هەلگرت');
-  } else if (floor === 0) baseInteract();
-};
-
-// ---- فیشەک ژ دیواران دەرباز نابن ----
-const cast = raycaster.intersectObjects.bind(raycaster);
-raycaster.intersectObjects = (o, r) => {
-  doorMesh.updateMatrixWorld();
-  const hit = cast(o, r), w = cast(state.doorHp > 0 ? solids.concat(doorMesh) : solids);
-  return w.length && (!hit.length || w[0].distance < hit[0].distance) ? [] : hit;
-};
-const sight = new THREE.Raycaster();
-function canSee(a, b) {
-  const d = b.clone().sub(a), len = d.length();
-  sight.set(a, d.normalize()); sight.far = len;
-  return sight.intersectObjects(solids).length === 0;
-}
-
-const CORN = [V(13.6, -8.8), V(34.5, -8.8), V(34.5, 12.8), V(13.6, 12.8)];
-function blocked(a, b) {
-  for (let i = 1; i < 40; i++) {
-    const x = a.x + (b.x - a.x) * i / 40, z = a.z + (b.z - a.z) * i / 40;
-    if (x > 14.3 && x < 33.7 && z > -7.7 && z < 11.7) return true;
-  }
-  return false;
-}
-function way(p, g) {
-  if (!blocked(p, g)) return g;
-  const cost = (c, n) => !blocked(c, g) ? flat(c, g) : n ? Math.min(...CORN.filter(d => d !== c && !blocked(c, d)).map(d => flat(c, d) + cost(d, n - 1))) : 1e6;
-  let best = g, low = 1e9;
-  CORN.forEach(c => {
-    if (flat(p, c) < 0.4 || blocked(p, c)) return;
-    const v = flat(p, c) + cost(c, 2);
-    if (v < low) { low = v; best = c; }
-  });
-  return best;
-}
-const wins = [];
-function walk(z, p, g, dt) {
-  const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz);
-  if (d < 0.05) return;
-  const step = Math.min(d, z.speed * dt), ox = p.x, oz = p.z, side = z.side > 0, ux = dx / d, uz = dz / d;
-  p.x += (side ? -uz : ux) * step;
-  p.z += (side ? ux : uz) * step;
-  if (side) z.side -= dt;
-  resolveCollisions(p, 0.45);
-  z.stuck = !side && Math.hypot(p.x - ox, p.z - oz) < step * 0.4 ? (z.stuck || 0) + dt : 0;
-  if (z.stuck > 0.3) { z.side = 0.6; z.stuck = 0; }
-  z.mesh.lookAt(g.x, p.y, g.z);
-}
-function hurt(z, what, dt) {
-  const power = (z.isBoss ? 2.2 : 1) * dt;
-  if (what === 'door') {
-    state.doorHp = Math.max(0, state.doorHp - 7 * power);
-    if (!state.doorHp) { doorMesh.visible = false; showToast('⚠️ دەرگەهـ شکەست!'); }
-  } else if (what === 'man') {
-    manHp -= 10 * power;
-    showToast('⚠️ زۆمبی زەلامی دخۆن! ' + Math.max(0, Math.ceil(manHp)) + '%');
-  } else {
-    state.hp -= 9 * power;
-    const v = document.getElementById('damage-vignette');
-    v.style.display = 'block';
-    clearTimeout(window._vigT);
-    window._vigT = setTimeout(() => v.style.display = 'none', 180);
-  }
-}
-function think(z, dt) {
-  const p = z.mesh.position;
-  if (z.remote) return;
-  if (z.floor === undefined) {
-    z.floor = 0; z.in = false;
-    const list = wins.filter(w => floors > 1 && Math.random() < 0.4 ? w.f > 0 : w.f === 0);
-    z.win = Math.random() < 0.55 ? list[Math.floor(Math.random() * list.length)] : null;
-  }
-  if (z.down > 0) { z.down -= dt; z.mesh.rotation.set(-1.4, 0, 0); p.y = z.floor * H + 0.3; return; }
-  if (z.ride) {
-    const r = z.ride;
-    r.t = Math.min(1, r.t + dt * z.speed / 8);
-    const k = r.d > 0 ? r.t : 1 - r.t, low = r.d > 0 ? z.floor : z.floor - 1;
-    p.set(20 + 6.6 * k, (low + k) * H, -5.9);
-    z.mesh.lookAt(p.x + r.d, p.y, p.z);
-    if (Math.random() < dt * 0.15) {
-      z.ride = null; z.floor = low; z.down = 1.8; z.hp = Math.max(1, z.hp - 20);
-      spawnBlood(p.clone().setY(p.y + 1), 6);
-    } else if (r.t >= 1) { z.floor += r.d; z.ride = null; }
-    return;
-  }
-  if (!z.in) {
-    const w = state.doorHp > 0 ? z.win : null;
-    if (w) {
-      const out = V(w.x + w.nx, w.z + w.nz);
-      if (flat(p, out) > 0.35) walk(z, p, way(p, out), dt);
-      else if (p.y < w.f * H - 0.1) { p.y += 1.6 * dt; z.mesh.lookAt(w.x, p.y, w.z); }
-      else if (w.hp > 0) { w.hp -= (z.isBoss ? 9 : 3) * dt; z.mesh.lookAt(w.x, p.y, w.z); }
-      else { z.in = true; z.floor = w.f; p.set(w.x - w.nx * 1.3, w.f * H, w.z - w.nz * 1.3); }
-      return;
-    }
-    p.y = 0;
-    const gate = V(13.8, HZ);
-    if (state.doorHp > 0) {
-      if (flat(p, gate) < 1.7) hurt(z, 'door', dt); else walk(z, p, way(p, gate), dt);
-    } else if (p.x > 13 && p.x < 15.8 && Math.abs(p.z - HZ) < 1) walk(z, p, V(16.8, HZ), dt);
-    else walk(z, p, way(p, gate), dt);
-    z.in = inside(p);
-    return;
-  }
-  const chase = z.floor === floor && !ride && (carried || flat(p, player.pos) < 8);
-  const tf = chase || carried ? floor : man.userData.floor;
-  let goal = chase || carried ? player.pos : man.position;
-  p.y = z.floor * H;
-  if (z.floor !== tf) {
-    const d = Math.sign(tf - z.floor), foot = V(d > 0 ? 20 : 26.6, -5.9);
-    if (flat(p, foot) < 1) z.ride = { t: 0, d }; else walk(z, p, foot, dt);
-  } else if (flat(p, goal) < 1.6) hurt(z, chase || carried ? 'player' : 'man', dt);
-  else walk(z, p, goal, dt);
-}
-
-// ---- پەنجەرێن دارا ----
-const plankMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b });
-function addWin(x, z, nx, nz, f, width = 3.4) {
-  const w = { x, z, nx, nz, f, hp: 100, planks: [] };
-  [1.4, 2.0, 2.6].forEach((y, i) => {
-    const m = box(x + nx * 0.3, f * H + y, z + nz * 0.3, nx ? 0.12 : width, 0.22, nx ? width : 0.12, plankMat, false);
-    m.rotation[nx ? 'x' : 'z'] = (i - 1) * 0.06;
-    w.planks.push(m);
-  });
-  wins.push(w);
-}
-function addWins(f) {
-  [-3.6, 3.6].forEach(o => {
-    addWin(HX + o, HZ - S, 0, -1, f); addWin(HX + o, HZ + S, 0, 1, f); addWin(HX + S, HZ + o, 1, 0, f);
-    if (f) addWin(HX - S, HZ + o, -1, 0, f);
-  });
-  if (!f) [-5.3, 5.3].forEach(o => addWin(HX - S, HZ + o, -1, 0, 0, 2.3));
-}
-for (let f = 0; f < floors; f++) addWins(f);
-const nearWin = () => wins.find(w => w.f === floor && w.hp < 100 && Math.hypot(w.x - player.pos.x, w.z - player.pos.z) < 2.5);
-
-function end(msg) {
-  over = true;
-  saveGame();
-  if (document.pointerLockElement) document.exitPointerLock();
-  const d = document.createElement('div');
-  d.className = 'modal-overlay open';
-  d.innerHTML = `<div class="modal-box" style="text-align:center"><h2>خوسارەت!</h2><p style="margin:12px 0">${msg}</p><button class="btn-primary" onclick="location.reload()">دووبارە یاری بکە</button></div>`;
-  document.body.appendChild(d);
-}
-
-squadmates.forEach((a, i) => { a.mesh.position.x = 12; a.mesh.position.z = i ? -3 : 7; a.lastShot = 1e12; });
-let allyTime = 0, last = performance.now();
-const baseAnimate = animate, render = renderer.render.bind(renderer);
-animate = now => {
-  if (over) return;
-  const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
-  last = now;
-  if (!state.started) return baseAnimate(now);
-
-  // زۆمبی دهێنە ڤەشارتن ژ مێشکێ کەڤن
-  const saved = zombies.map(z => [z, z.mesh.position.clone()]);
-  saved.forEach(([z]) => z.mesh.position.x += 1000);
-  renderer.render = () => {};
-  baseAnimate(now);
-  renderer.render = render;
-  saved.forEach(([z, p]) => z.mesh.position.copy(p));
-
-  player.pos.y = floor ? floor * H + 1.75 : player.pos.y;
-  if (floor) { player.vy = 0; player.onGround = true; }
-  if (state.started) {
-    player.pos.x = Math.max(HX - S + 0.8, Math.min(HX + S - 0.8, player.pos.x));
-    player.pos.z = Math.max(HZ - S + 0.8, Math.min(HZ + S - 0.8, player.pos.z));
-  }
-  camera.position.copy(player.pos);
-  zombies.forEach(z => think(z, dt));
-
-  if (now - allyTime > 750) {
-    allyTime = now;
-    squadmates.forEach(a => {
-      const from = a.mesh.position.clone().setY(1.5);
-      const z = zombies.find(z => canSee(from, z.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0))));
-      if (!z) return;
-      const to = z.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0));
-      a.mesh.lookAt(to.x, 0, to.z);
-      spawnTracer(from, to);
-      z.hp -= 20;
-      if (z.hp <= 0) killZombie(z);
-    });
-  }
-
-  const prompt = document.getElementById('interact-prompt');
-  if (carried || nearMan()) {
-    prompt.style.display = 'block';
-    prompt.textContent = carried ? '🛏️ زەلامی دانە (E)' : '🧍 زەلامی هەلگرە (E)';
-  }
-  document.getElementById('txt-floor').textContent = 'نهۆمێ ' + (floor + 1);
-  bar.style.display = 'none';
-  drawMinimap();
-  render(scene, camera);
-  if (manHp <= 0) end('زۆمبیان زەلامێ سەر تەختی خوار.');
-  else if (state.hp <= 0) end('تو هاتی کوشتن.');
-};
-
-// ---- بتنێ، دناڤ خانی دا ----
-squadmates.forEach(a => scene.remove(a.mesh));
-squadmates.length = 0;
-player.pos.set(19, 1.75, 2);
-
-// ---- سیلەحێ دەرگەهی ----
-const TKEY = 'pira_delal_turret', COST = [600, 1100, 1800, 2800];
-let level = 1;
-try { level = Math.min(5, Math.max(1, +localStorage.getItem(TKEY) || 1)); } catch (e) {}
-const gunMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8 });
-box(HX - S - 0.5, 3.4, HZ, 0.5, 0.45, 0.6, gunMat, false);
-const barrel = box(HX - S - 1, 3.4, HZ, 0.9, 0.14, 0.14, gunMat, false);
-let wait = 0, then = performance.now();
-const inner = animate;
-animate = now => {
-  const dt = Math.min(Math.max((now - then) / 1000, 0), 0.05);
-  then = now;
-  inner(now);
-  if (!state.started || over || state.doorHp <= 0 || (wait -= dt) > 0) return;
-  const from = new THREE.Vector3(HX - S - 1.5, 3.4, HZ);
-  const z = zombies.find(z => z.mesh.position.x < HX - S && z.mesh.position.distanceTo(from) < 18);
-  if (!z) return;
-  wait = 2.6 - level * 0.25;
-  spawnTracer(from, z.mesh.position.clone().setY(1.2));
-  z.hp -= 6 + level * 6;
-  if (z.hp <= 0) killZombie(z);
-};
-const baseShop = renderShop;
-renderShop = () => {
-  baseShop();
-  const el = document.createElement('div');
-  el.className = 'shop-item';
-  const max = level >= 5;
-  el.innerHTML = `<div style="font-size:26px">🛡️</div><strong>سیلەحێ دەرگەهی (ئاست ${level}/5)</strong><div class="price">${max ? 'بلندترین' : '$' + COST[level - 1]}</div><button>${max ? 'تەمامە' : 'قەوی بکە'}</button>`;
-  el.querySelector('button').onclick = () => {
-    if (level >= 5) return;
-    if (state.money < COST[level - 1]) return showToast('پارێ تە تێرا ناکەت!');
-    state.money -= COST[level - 1];
-    level++;
-    try { localStorage.setItem(TKEY, level); } catch (e) {}
-    saveGame(); updateHUD(); renderShop();
-  };
-  document.getElementById('shop-grid').appendChild(el);
-};
-const baseReset = resetSave;
-resetSave = () => { try { localStorage.removeItem(TKEY); } catch (e) {} baseReset(); };
-
-// ---- مینیو ----
-document.querySelector('.lobby-row').remove();
-const card = document.querySelector('.menu-card');
-card.querySelector('h2').textContent = 'یاریا بتنێ';
-card.querySelector('h2').nextElementSibling.textContent = 'خانی و زەلامی ژ زۆمبیان بپارێزە';
-
-// ---- تەبەق و دەرەنجا ئوتوماتیکی ----
-let ride = null, armed = true;
-function stairs(dt) {
-  const p = player.pos;
-  if (!ride) {
-    const low = Math.hypot(p.x - 20, p.z + 5.9) < 1.3, high = Math.hypot(p.x - 26.6, p.z + 5.9) < 1.3;
-    if (!low && !high) armed = true;
-    else if (armed && low && floor < floors - 1) ride = { t: 0, d: 1 };
-    else if (armed && high && floor > 0) ride = { t: 0, d: -1 };
-    return;
-  }
-  ride.t = Math.min(1, ride.t + dt / 1.6);
-  const k = ride.d > 0 ? ride.t : 1 - ride.t, base = ride.d > 0 ? floor : floor - 1;
-  p.set(20 + 6.6 * k, (base + k) * H + 1.75, -5.9);
-  if (ride.t >= 1) { floor += ride.d; ride = null; armed = false; }
-}
-const shop2 = renderShop;
-renderShop = () => {
-  shop2();
-  const b = document.querySelector('#shop-grid button[onclick*="floor"]');
-  if (!b) return;
-  const cost = 1500 * floors;
-  b.parentNode.querySelector('.price').textContent = floors < 3 ? '$' + cost : 'تەمامە';
-  b.removeAttribute('onclick');
-  b.onclick = () => {
-    if (floors >= 3) return;
-    if (state.money < cost) return showToast('پارێ تە تێرا ناکەت!');
-    state.money -= cost;
-    buildFloor(floors); floors++; roof.position.y = floors * H; roof.updateMatrixWorld();
-    try { localStorage.setItem('pira_floors', floors); } catch (e) {}
-    showToast('تەبەقەک هاتە زێدەکرن!'); saveGame(); updateHUD(); renderShop();
-  };
-};
-const reset2 = resetSave;
-resetSave = () => { try { localStorage.removeItem('pira_floors'); } catch (e) {} reset2(); };
-
-// ---- خوین دکەڤیتە ئەردی ----
-const drops = [], stains = [];
-const red = new THREE.MeshBasicMaterial({ color: 0x7f0d0d });
-const dropGeo = new THREE.SphereGeometry(0.06, 5, 5), stainGeo = new THREE.CircleGeometry(0.22, 8);
-spawnBlood = (pos, n = 8) => {
-  const ground = inside(pos) ? Math.floor(pos.y / H) * H + 0.22 : 0.03;
-  for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(dropGeo, red);
-    m.position.copy(pos); scene.add(m);
-    drops.push({ m, ground, v: new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3) });
-  }
-};
-
-// ---- دەرگەهـ: چاککرن لدیف شکاندنێ ----
-const repairCost = () => Math.ceil((1 - state.doorHp / state.doorMaxHp) * 500 * state.doorLevel);
-const nearDoor = () => floor === 0 && state.doorHp < state.doorMaxHp && flat(player.pos, doorMesh.position) < 4.5;
-const interact2 = handleInteract;
-handleInteract = () => {
-  if (carried || !nearDoor()) return interact2();
-  const c = repairCost();
-  if (state.money < c) return showToast('پێدڤی ب $' + c + ' هەیە');
-  state.money -= c; state.doorHp = state.doorMaxHp; doorMesh.visible = true; updateHUD(); saveGame();
-};
-const use2 = useBagItem;
-useBagItem = kind => {
-  if (kind !== 'repair') return use2(kind);
-  if (state.bag.repair <= 0 || state.doorHp >= state.doorMaxHp) return;
-  state.bag.repair--;
-  state.doorHp = Math.min(state.doorMaxHp, state.doorHp + state.doorMaxHp * 0.3);
-  doorMesh.visible = true; updateHUD(); renderHotbar(); renderInv(); saveGame();
-};
-doorMesh.material = woodMat.clone();
-
-// ---- زۆمبیێن ڕاستەقینەتر ----
-const mesh2 = createZombieMesh;
-createZombieMesh = (boss, runner) => {
-  const z = mesh2(boss, runner), k = boss ? 1.85 : runner ? 0.92 : 1;
-  const add = (w, h, d, x, y, q, color) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k), new THREE.MeshStandardMaterial({ color }));
-    m.position.set(x * k, y * k, q * k); z.group.add(m);
-  };
-  add(0.2, 0.07, 0.08, 0, 1.66, 0.25, 0x3b0707);
-  add(0.22, 0.3, 0.02, 0.1, 1.15, 0.18, 0x6b0f0f);
-  [-0.06, 0.04, 0.14].forEach(x => add(0.03, 0.22, 0.02, x, 1.15, 0.195, 0xd8cfb8));
-  [-0.42, 0.42].forEach(x => add(0.14, 0.12, 0.18, x, 1.43, 0.66, 0x4c6045));
-  return z;
-};
-const corpses = [];
-const kill2 = killZombie;
-killZombie = (z, head) => {
-  if (!zombies.includes(z)) return;
-  kill2(z, head);
-  z.hpBg.visible = z.hpFill.visible = false;
-  scene.add(z.mesh); corpses.push({ m: z.mesh, t: 0 });
-};
-
-// ---- بۆمبە ----
-let bombCd = 0;
-function bomb() {
-  if (!state.started || over || bombCd > 0) return;
-  if (state.money < 100) return showToast('بۆمبە ب $100 ـە');
-  state.money -= 100; bombCd = 2;
-  const dir = camera.getWorldDirection(new THREE.Vector3());
-  sight.set(camera.position, dir); sight.far = 16;
-  const hit = sight.intersectObjects(solids)[0];
-  const at = camera.position.clone().addScaledVector(dir, hit ? hit.distance - 0.5 : 14);
-  setTimeout(() => {
-    playTone(90, 'sawtooth', 0.5, 0.35);
-    spawnTracer(at, at.clone().setY(at.y + 4));
-    zombies.slice().forEach(z => {
-      if (flat(z.mesh.position, at) > 5) return;
-      spawnBlood(z.mesh.position.clone().setY(z.mesh.position.y + 1.2), 8);
-      z.hp -= 150;
-      if (z.hp <= 0) killZombie(z);
-    });
-    updateHUD();
-  }, 700);
-}
-const bb = document.createElement('button');
-bb.className = 'hud-btn'; bb.textContent = '💣 $100'; bb.onclick = bomb;
-document.querySelector('.hud-pill-group').appendChild(bb);
-window.addEventListener('keydown', e => { if (e.code === 'KeyG') bomb(); });
-
-let t3 = performance.now(), groan = 3;
-const anim3 = animate;
-animate = now => {
-  const dt = Math.min(Math.max((now - t3) / 1000, 0), 0.05);
-  t3 = now;
-  if (state.started && !over) stairs(dt);
-  anim3(now);
-  if (!state.started || over) return;
-  bombCd -= dt;
-  if ((groan -= dt) < 0 && zombies.length) { groan = 2 + Math.random() * 4; playZombieGroan(); }
-  for (let i = drops.length - 1; i >= 0; i--) {
-    const d = drops[i];
-    d.v.y -= 12 * dt; d.m.position.addScaledVector(d.v, dt);
-    if (d.m.position.y > d.ground) continue;
-    scene.remove(d.m); drops.splice(i, 1);
-    const st = new THREE.Mesh(stainGeo, red);
-    st.rotation.x = -Math.PI / 2;
-    st.position.set(d.m.position.x, d.ground + Math.random() * 0.01, d.m.position.z);
-    scene.add(st); stains.push(st);
-    if (stains.length > 120) scene.remove(stains.shift());
-  }
-  for (let i = corpses.length - 1; i >= 0; i--) {
-    const c = corpses[i];
-    c.t += dt;
-    if (c.t < 0.5) c.m.rotateX(-Math.PI * dt);
-    if (c.t > 6) { scene.remove(c.m); corpses.splice(i, 1); }
-  }
-  zombies.forEach(z => z.mesh.rotateZ(Math.sin(now * 0.004 + z.phase) * 0.07));
-  const r = state.doorHp / state.doorMaxHp;
-  doorMesh.material.color.setScalar(0.3 + 0.7 * r);
-  doorMesh.rotation.x = (1 - r) * 0.08;
-  if (nearDoor() && !carried) {
-    const p = document.getElementById('interact-prompt');
-    p.style.display = 'block'; p.textContent = '🔨 چاککرنا دەرگەهی $' + repairCost() + ' (E)';
-  }
-};
-
-// ---- ساخلەمیا تمام ----
-const use3 = useBagItem;
-useBagItem = kind => {
-  if (kind === 'medkit' && state.hp >= state.maxHp) return showToast('خوینا تە فولە!');
-  use3(kind);
-};
-document.getElementById('bar-hp').closest('.vital-bar').onclick = () => useBagItem('medkit');
-
-// ---- تشتێن دکەڤن و کۆمبۆ ----
-const loots = [];
-let combo = 0, comboTime = 0, clock = 0;
-const kill3 = killZombie;
-killZombie = (z, head) => {
-  if (!zombies.includes(z)) return;
-  const p = z.mesh.position.clone();
-  kill3(z, head);
-  combo = comboTime > 0 ? combo + 1 : 1; comboTime = 3;
-  if (combo > 1) { state.money += combo * 5; addKillFeed('🔥 کۆمبۆ x' + combo + ' +$' + combo * 5); }
-  if (Math.random() < 0.18) {
-    const kind = Math.random() < 0.6 ? 'ammo' : 'medkit';
-    state.bag[kind]++; renderHotbar();
-    showToast(kind === 'ammo' ? '📦 تە تەقەمەنی دیت' : '🩹 تە دەرمان دیت');
-  }
-};
-// ---- شەڤ و ڕۆژ ----
-const day = new THREE.Color(0x88b4d4), night = new THREE.Color(0x0b1430);
-let t4 = performance.now();
-const anim4 = animate;
-animate = now => {
-  const dt = Math.min(Math.max((now - t4) / 1000, 0), 0.05);
-  t4 = now;
-  if (state.started) { clock += dt; comboTime -= dt; }
-  const n = Math.max(0, -Math.cos(clock * Math.PI / 90) * 0.5 + 0.5);
-  scene.background.copy(day).lerp(night, n);
-  scene.fog.color.copy(scene.background);
-  sun.intensity = 1.38 - n; hemi.intensity = 0.72 - n * 0.35;
-  anim4(now);
-};
-
-// ---- فیشەک ----
-const AKEY = 'pira_ammo', PRICE = { pistol: 30, ak47: 90, shotgun: 100, sniper: 150 };
-try { Object.assign(state.ammoReserve, JSON.parse(localStorage.getItem(AKEY)) || {}); } catch (e) {}
-const hot = renderHotbar;
-renderHotbar = () => {
-  hot();
-  const slots = document.querySelectorAll('#hotbar .hotbar-slot');
-  WEAPONS.forEach((w, i) => { if (w.owned) slots[i].querySelector('.count').textContent = state.ammoInMag[w.id] + '/' + state.ammoReserve[w.id]; });
-  try { localStorage.setItem(AKEY, JSON.stringify(state.ammoReserve)); } catch (e) {}
-};
-const shop5 = renderShop;
-renderShop = () => {
-  shop5();
-  WEAPONS.filter(w => w.owned).forEach(w => {
-    const el = document.createElement('div');
-    el.className = 'shop-item';
-    el.innerHTML = `<strong>فیشەکێن ${w.name}</strong><div>مایە: ${state.ammoInMag[w.id] + state.ammoReserve[w.id]}</div><div class="price">+${w.mag * 2} — $${PRICE[w.id]}</div><button>کڕین</button>`;
-    el.querySelector('button').onclick = () => {
-      if (state.money < PRICE[w.id]) return showToast('پارێ تە تێرا ناکەت!');
-      state.money -= PRICE[w.id]; state.ammoReserve[w.id] += w.mag * 2;
-      updateHUD(); renderHotbar(); renderShop(); saveGame();
-    };
-    document.getElementById('shop-grid').appendChild(el);
-  });
-};
-
-// ---- ئالا و ناڤێ ئارام ----
-const fc = document.createElement('canvas'); fc.width = 256; fc.height = 160;
-const g = fc.getContext('2d');
-g.drawImage(TEX.flag.image, 0, 0, 256, 160);
-g.fillStyle = '#111'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText('ئارام', 128, 133);
-const flagM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide });
-[[8, -9], [8, 15], [20, 18], [30, 18], [40, 14], [41, -6], [32, -12], [18, -16], [2, -4], [2, 14]].forEach(([x, z]) => {
-  box(x, 3, z, 0.12, 6, 0.12, stoneMat, false);
-  box(x + 1.25, 5.2, z, 2.4, 1.5, 0.04, flagM, false);
-});
-[[24, -7.35], [24, 11.35]].forEach(([x, z]) => box(x, 3.6, z, 2.4, 1.1, 0.06, flagM, false));
-
-// ---- تابلۆیا یانێ: وێنێ تە ----
-const boardM = new THREE.MeshBasicMaterial({ color: 0xffffff });
-box(8, 2.6, 3, 0.15, 3, 3, boardM, false);
-const show = url => new THREE.TextureLoader().load(url, t => { boardM.map = t; boardM.needsUpdate = true; });
-try { const u = localStorage.getItem('pira_logo'); if (u) show(u); } catch (e) {}
-const pick = document.createElement('label');
-pick.style.cssText = 'display:block;margin-top:8px;font-size:12px';
-pick.innerHTML = 'وێنێ یانا زاخو هەلبژێرە: <input type="file" accept="image/*">';
-pick.querySelector('input').onchange = e => {
-  const r = new FileReader();
-  r.onload = () => { show(r.result); try { localStorage.setItem('pira_logo', r.result); } catch (x) {} };
-  if (e.target.files[0]) r.readAsDataURL(e.target.files[0]);
-};
-card.appendChild(pick);
-
-// ---- دەرەنجا جوان ----
-const carpet = new THREE.MeshStandardMaterial({ color: 0x9f1d1d });
-const stairLook = f => { for (let i = 0; i < 12; i++) box(20.3 + i * 0.55, (f - 1) * H + (i + 1) * H / 12 + 0.02, -5.9, 0.55, 0.03, 0.9, carpet, false); };
-for (let f = 1; f < floors; f++) stairLook(f);
-
-// ---- گەلەک زۆمبی، چاککرنا پەنجەران ----
-const wave = startWave;
-startWave = n => { wave(n); state.zombiesToSpawn = 20 + n * 10; updateHUD(); };
-const interact5 = handleInteract;
-handleInteract = () => {
-  const w = !carried && nearWin();
-  if (!w) return interact5();
-  if (state.money < 30) return showToast('پێدڤی ب $30 هەیە');
-  state.money -= 30; w.hp = 100; updateHUD();
-};
-let seen = floors, t5 = performance.now();
-const anim5 = animate;
-animate = now => {
-  const dt = Math.min(Math.max((now - t5) / 1000, 0), 0.05);
-  t5 = now;
-  if (state.started && !over) state.spawnTimer -= dt;
-  if (floors > seen) { addWins(seen); stairLook(seen); seen = floors; }
-  anim5(now);
-  wins.forEach(w => w.planks.forEach((m, i) => m.visible = w.hp > i * 33));
-  if (state.started && !over && !carried && nearWin()) {
-    const e = document.getElementById('interact-prompt');
-    e.style.display = 'block'; e.textContent = '🪵 چاککرنا پەنجەرێ $30 (E)';
-  }
-};
-
-// ---- رسمێن ژۆر ----
-const pc = document.createElement('canvas'); pc.width = 256; pc.height = 192;
-const px = pc.getContext('2d');
-px.fillStyle = '#f5b942'; px.fillRect(0, 0, 256, 192);
-px.drawImage(fc, 12, 12, 232, 168);
-const art = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc) });
-[[16.8, -6.7], [31.2, -6.7], [16.8, 10.7], [31.2, 10.7]].forEach(([x, z]) => box(x, 2.4, z, 2, 1.5, 0.05, art, false));
-box(32.7, 2.4, 2, 0.05, 1.5, 2, art, false);
-box(24, 2.4, 10.7, 2.2, 2.2, 0.05, boardM, false);
-
-// ---- کامیرە: نێزیک / دویر ----
-function person(color) {
-  const a = new THREE.Group();
-  const bit = (w, h, d, x, y, c) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c }));
-    m.position.set(x, y, 0); a.add(m);
-  };
-  bit(0.6, 0.8, 0.35, 0, 1.15, color);
-  bit(0.36, 0.36, 0.36, 0, 1.75, 0xd9b38c);
-  [-0.17, 0.17].forEach(x => bit(0.22, 0.75, 0.24, x, 0.38, 0x1e293b));
-  scene.add(a); return a;
-}
-const me = person(0x278e43);
-let third = false;
-const eye = new THREE.Vector3();
-scene.onBeforeRender = () => {
-  me.visible = third && state.started;
-  eye.copy(camera.position);
-  if (!me.visible) return;
-  me.position.set(player.pos.x, player.pos.y - 1.75, player.pos.z);
-  me.rotation.y = player.yaw;
-  camera.position.add(new THREE.Vector3(Math.sin(player.yaw) * 3.2, 0.8, Math.cos(player.yaw) * 3.2));
-  camera.position.x = Math.max(15.4, Math.min(32.6, camera.position.x));
-  camera.position.z = Math.max(-6.6, Math.min(10.6, camera.position.z));
-  camera.updateMatrixWorld();
-};
-scene.onAfterRender = () => camera.position.copy(eye);
-const cb = document.createElement('button');
-cb.className = 'hud-btn'; cb.textContent = '🎥 کامیرە';
-cb.onclick = () => { third = !third; weaponGroup.visible = !third; };
-document.querySelector('.hud-pill-group').appendChild(cb);
-
-// ---- ئۆنلاین: هەتا ٤ هەڤال ----
-let peer = null, host = false, link = null, nextId = 1, sendT = 0;
-const links = [], others = {}, remote = {};
-const say = t => { const e = document.getElementById('st'); if (e) e.textContent = t; };
-let watch = 0;
-function fail(msg) {
-  clearTimeout(watch);
-  if (peer) peer.destroy();
-  peer = null; link = null; host = false;
-  say(msg + ' — دووبارە تاقی بکە');
-}
-function withPeer(fn) {
-  if (peer) { peer.destroy(); peer = null; }
-  if (location.protocol === 'content:') return say('فایلێ ب Chrome ڤەکە، نە ژ ناڤ ئەپەکا دی');
-  clearTimeout(watch);
-  watch = setTimeout(() => fail(window.Peer ? 'سێرڤەرێ گرێدانێ بەرسڤ نەدا (خەلەتی 2)' : 'کتێبخانەیا ئۆنلاین نەهاتە خوارێ (خەلەتی 1)'), 15000);
-  if (window.Peer) return fn();
-  say('کتێبخانە دهێتە خوارێ...');
-  const sc = document.createElement('script');
-  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
-  sc.onload = () => { say('گرێدان ب سێرڤەری...'); fn(); };
-  sc.onerror = () => { sc.remove(); fail('کتێبخانە نەهاتە خوارێ (خەلەتی 1)'); };
-  document.head.appendChild(sc);
-}
-const place = (id, d) => {
-  const o = others[id] || (others[id] = person(0x1d4ed8));
-  o.position.set(d.x, d.y, d.z); o.rotation.y = d.r;
-};
-// ---- مینیو، ئەکاونت، ژوور ----
-const $ = id => document.getElementById(id);
-const opts = { amount: 1, speed: 1, power: 1, giant: 0, money: 0 };
-let myName = '', myReady = false, roster = [], code = '';
-const members = {};
-document.getElementById('main-menu').style.display = 'none';
-const m2 = document.createElement('div');
-m2.style.cssText = 'position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(120,20,20,.55),rgba(8,16,14,.7),rgba(20,100,50,.55))';
-document.body.appendChild(m2);
-function screen(title, html) {
-  m2.innerHTML = `<div class="modal-box" style="width:min(420px,92vw);max-height:94vh;text-align:center;display:flex;flex-direction:column;gap:8px"><h2 style="color:#f5b942">${title}</h2>${html}<div id="st"></div></div>`;
-}
-const btn = (id, t) => `<button class="btn-primary" id="${id}">${t}</button>`;
-const field = (id, t, type = 'text') => `<input id="${id}" type="${type}" placeholder="${t}" style="padding:10px;border-radius:8px;font-size:16px">`;
-const hash = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
-let account = null;
-try { account = JSON.parse(localStorage.getItem('pira_account')); } catch (e) {}
-function login() {
-  screen(account ? 'بچە ژۆر' : 'ئەکاونتەکێ چێکە', field('un', 'ناڤێ تە') + field('pw', 'پاسۆرد', 'password') + btn('go', account ? 'چوونەژۆر' : 'چێکە') + (account ? '<button class="btn-secondary" id="new">ئەکاونتەکێ نوی</button>' : ''));
-  if (account) { $('un').value = account.name; $('new').onclick = () => { account = null; login(); }; }
-  $('go').onclick = () => {
-    const name = $('un').value.trim().slice(0, 16), pw = $('pw').value;
-    if (!name || pw.length < 4) return say('ناڤ و پاسۆردەکێ ٤ پیتی یان پتر بنڤیسە');
-    if (account && (name !== account.name || hash(pw) !== account.pw)) return say('ناڤ یان پاسۆرد خەلەتە');
-    account = { name, pw: hash(pw) }; myName = name;
-    try { localStorage.setItem('pira_account', JSON.stringify(account)); } catch (e) {}
-    home();
-  };
-}
-function home() {
-  screen('بەرەڤانی ل پرا دەلال', `<div>بخێرهاتی <b id="who"></b></div>` + btn('pl', '▶ یاریێ بکە') + btn('mp', '👥 دگەل هەڤالان') + btn('ac', '👤 ئەکاونت') + btn('cl', '👕 جلک و وێنە'));
-  $('who').textContent = myName;
-  $('pl').onclick = () => startGame();
-  $('mp').onclick = multi;
-  $('ac').onclick = login;
-  $('cl').onclick = () => { m2.style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; };
-}
-function multi() {
-  screen('دگەل هەڤالان', btn('mk', 'ژوورەکێ چێکە') + field('rc', 'کۆدێ ژوورێ', 'number') + btn('jn', 'بچە ژوورێ') + '<button class="btn-secondary" id="bk">زڤڕین</button>');
-  $('mk').onclick = create;
-  $('jn').onclick = join;
-  $('bk').onclick = home;
-}
-function room() {
-  const pickRow = (k, t, list) => `<label style="display:flex;justify-content:space-between">${t}<select data-k="${k}">${list.map(([v, n]) => `<option value="${v}" ${opts[k] == v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
-  screen('ژوور: ' + code, '<div>ڤی کۆدی بۆ هەڤالێن خۆ فرێکە</div><button class="btn-secondary" id="cp">کۆپیکرنا کۆدی</button><div id="pls"></div>' +
-    (host ? pickRow('amount', 'ژمارا زۆمبیان', [[1, 'ئاسایی'], [2, 'گەلەک'], [3, 'گەلەک گەلەک']]) + pickRow('giant', 'وەحشێن مەزن', [[0, 'کێم'], [0.15, 'هەنە'], [0.4, 'گەلەک']]) + pickRow('speed', 'لەزاتی', [[1, 'ئاسایی'], [1.35, 'بلەز']]) + pickRow('power', 'هێزا زۆمبیان', [[1, 'ئاسایی'], [2, 'بهێز']]) + pickRow('money', 'پارێ زێدە', [[0, 'نەخێر'], [1000, '$1000'], [3000, '$3000']]) : '') +
-    btn('rd', 'ئامادەمە') + (host ? btn('go', 'دەستپێکە') : '') + '<button class="btn-secondary" id="bk">دەرکەتن</button>');
-  m2.querySelectorAll('select').forEach(e => e.onchange = () => opts[e.dataset.k] = +e.value);
-  $('cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(code);
-  $('bk').onclick = () => location.reload();
-  $('rd').onclick = () => {
-    myReady = !myReady; audioCtx.resume();
-    if (host) lobby(); else if (link && link.open) link.send({ lobby: { name: myName, ready: myReady } });
-    draw();
-  };
-  if (host) $('go').onclick = () => {
-    if (!roster.every(p => p.ready)) return say('هێشتا هەمی ئامادە نینن');
-    links.forEach(c => c.open && c.send({ t: 'start', money: opts.money }));
-    state.money += opts.money;
-    startGame();
-  };
-  draw();
-}
-function draw() {
-  const box = $('pls');
-  if (!box) return;
-  box.innerHTML = '';
-  roster.forEach(p => { const d = document.createElement('div'); d.textContent = (p.ready ? '✅ ' : '⏳ ') + p.name; box.appendChild(d); });
-  $('rd').textContent = myReady ? 'ئامادە نینم' : 'ئامادەمە';
-}
-function lobby() {
-  roster = [{ name: myName + ' 👑', ready: myReady }, ...links.map(c => members[c.peer] || { name: '...', ready: false })];
-  links.forEach(c => c.open && c.send({ t: 'lobby', players: roster }));
-  draw();
-}
-function create() {
-  say('چاوەڕێ بە...');
-  withPeer(() => {
-    if (peer) return;
-    code = String(Math.floor(1000 + Math.random() * 9000));
-    host = true; peer = new Peer('zakho-aram-' + code);
-    peer.on('open', () => { clearTimeout(watch); room(); lobby(); });
-    peer.on('error', e => { if (!links.length) fail('خەلەتی: ' + e.type); });
-    peer.on('connection', c => {
-      c.on('open', () => {
-        if (links.length >= 3 || state.started) return c.close();
-        links.push(c); lobby();
-      });
-      c.on('data', d => {
-        if (d.lobby) { members[c.peer] = { name: String(d.lobby.name).slice(0, 16), ready: !!d.lobby.ready }; lobby(); }
-        if (d.me) place(c.peer, d.me);
-        if (d.hit) {
-          const z = zombies.find(z => z.id === d.hit);
-          if (z) { z.hp -= d.dmg; if (z.hp <= 0) killZombie(z); }
-        }
-      });
-      c.on('close', () => {
-        const i = links.indexOf(c);
-        if (i >= 0) links.splice(i, 1);
-        if (others[c.peer]) { scene.remove(others[c.peer]); delete others[c.peer]; }
-        lobby();
-      });
-    });
-  });
-}
-function join() {
-  code = $('rc').value.trim();
-  if (!code) return say('کۆدی بنڤیسە');
-  say('چاوەڕێ بە...');
-  withPeer(() => {
-    if (peer) return;
-    peer = new Peer();
-    peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'ژوور نەهاتە دیتن' : 'خەلەتی: ' + e.type));
-    peer.on('open', () => {
-      link = peer.connect('zakho-aram-' + code);
-      link.on('open', () => { clearTimeout(watch); room(); link.send({ lobby: { name: myName, ready: false } }); });
-      link.on('data', d => {
-        if (d.t === 'lobby') { roster = d.players; draw(); }
-        else if (d.t === 'start') { state.money += d.money; startGame(); }
-        else sync(d);
-      });
-    });
-  });
-}
-const spawn7 = spawnZombie;
-spawnZombie = (boss, runner) => {
-  spawn7(boss || (!link && Math.random() < opts.giant), runner);
-  const z = zombies[zombies.length - 1];
-  z.speed *= opts.speed; z.hp = z.maxHp = z.maxHp * opts.power;
-};
-const wave7 = startWave;
-startWave = n => { wave7(n); state.zombiesToSpawn *= opts.amount; updateHUD(); };
-function sync(d) {
-  if (!state.started) return;
-  state.doorHp = d.door; doorMesh.visible = d.door > 0; state.wave = d.wave;
-  d.wins.forEach((hp, i) => { if (wins[i]) wins[i].hp = hp; });
-  const seenIds = new Set();
-  d.z.forEach(([id, x, y, z, r, boss, hp]) => {
-    seenIds.add(id);
-    let o = remote[id];
-    if (!o) {
-      spawnZombie(!!boss, false);
-      o = remote[id] = zombies[zombies.length - 1];
-      o.remote = true; o.id = id; o.sent = o.hp = hp;
-    }
-    if (!zombies.includes(o)) return;
-    o.mesh.position.set(x, y, z); o.mesh.rotation.y = r;
-    o.sent = o.hp = Math.min(hp, o.hp);
-  });
-  zombies.filter(z => z.remote && !seenIds.has(z.id)).forEach(z => { scene.remove(z.mesh); zombies.splice(zombies.indexOf(z), 1); });
-  d.p.forEach((q, i) => { if (q.id !== peer.id) place(q.id, q); });
-}
-const start6 = startGame;
-startGame = () => {
-  start6();
-  if (!link) return;
-  zombies.splice(0).forEach(z => scene.remove(z.mesh));
-  state.waveActive = false; state.zombiesToSpawn = 0;
-};
-const mine = () => ({ id: peer.id, x: player.pos.x, y: player.pos.y - 1.75, z: player.pos.z, r: player.yaw });
-let t6 = performance.now();
-const anim6 = animate;
-animate = now => {
-  const dt = Math.min(Math.max((now - t6) / 1000, 0), 0.05);
-  t6 = now;
-  anim6(now);
-  if (!peer || !state.started) return;
-  if (link) zombies.forEach(z => {
-    if (z.mesh.position.distanceTo(player.pos) < 2.2) state.hp -= 9 * dt;
-  });
-  if ((sendT -= dt) > 0) return;
-  sendT = 0.08;
-  if (link && link.open) {
-    link.send({ me: mine() });
-    Object.values(remote).forEach(z => {
-      if (z.hp < z.sent) { link.send({ hit: z.id, dmg: z.sent - z.hp }); z.sent = z.hp; }
-    });
-  } else if (host) {
-    zombies.forEach(z => z.id || (z.id = nextId++));
-    const d = {
-      door: state.doorHp, wave: state.wave, wins: wins.map(w => w.hp),
-      z: zombies.map(z => [z.id, z.mesh.position.x, z.mesh.position.y, z.mesh.position.z, z.mesh.rotation.y, z.isBoss ? 1 : 0, z.hp]),
-      p: [mine(), ...Object.entries(others).map(([id, o]) => ({ id, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y }))]
-    };
-    links.forEach(c => c.open && c.send(d));
-  }
-};
-const start7 = startGame;
-startGame = () => { m2.style.display = 'none'; start7(); };
-login();
-})();
+home();
 </script>
-</body> </html>
-
+</body>
+</html>
