@@ -1,2 +1,2 @@
 # aram-games
-games
+games.
